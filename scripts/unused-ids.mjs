@@ -85,7 +85,7 @@ for (const id of declared) {
 
 // Check for missing ids passed directly to say/ui helpers
 const missing = [];
-const callPattern = /\b(?:t|word|say\.(?:top|bottom)|ui\.(?:next|hold|toggle|btn)|textFromId)\(\s*['"]([a-z0-9_]+)['"]/g;
+const callPattern = /\b(?:t|word|say\.(?:top|bottom|after|afterAppend)|ui\.(?:next|hold|toggle|btn)|textFromId)\(\s*['"]([a-z0-9_]+)['"]/g;
 for (const file of files) {
   const text = readFileSync(file, 'utf8');
   for (const m of text.matchAll(callPattern)) {

@@ -43,7 +43,8 @@ export const c6Slides: Slide[] = [
         granary.appendChild(propGranary(ctx.rc, false));
         farmers.forEach((p) => p.setState('sad'));
         await ctx.tween(450, (t) => bandit.setXY(540 + t * 210, 315));
-        ctx.say.bottom('c6_raid_after');
+        ctx.say.clearBottom();
+        ctx.say.after('c6_raid_after');
         ctx.ui.next('c6_raid_btn');
       };
 
@@ -70,7 +71,7 @@ export const c6Slides: Slide[] = [
       const haulOut = ctx.ui.readout('', 'take-haul');
       const vilOut = ctx.ui.readout('', 'take-village');
       const hintEl = document.createElement('div');
-      hintEl.className = 'words-bottom';
+      hintEl.className = 'small-print';
 
       const drawBars = (haul: number, worth: number) => {
         const g = svgEl('g', { transform: 'translate(480 350)' });
@@ -138,7 +139,7 @@ export const c6Slides: Slide[] = [
           }
           if ((runs >= 3 || Math.abs(take - 0.3) < 0.01 || Math.abs(take - 0.4) < 0.01) && !unlockedNext) {
             unlockedNext = true;
-            ctx.say.bottom('c6_take_after');
+            ctx.say.after('c6_take_after');
             ctx.ui.next('c6_take_btn');
           }
         }, 'run-take');
@@ -177,7 +178,8 @@ export const c6Slides: Slide[] = [
         const honest = ctx.kernel.honestHaul();
         ctx.recordKernel('cheatHaul_sheriff', { cheat, honest });
         resEl.textContent = formatWord('c6_sheriff_result', { a: cheat, b: honest });
-        ctx.say.bottom('c6_sheriff_after');
+        ctx.say.clearBottom();
+        ctx.say.after('c6_sheriff_after');
         ctx.ui.next('c6_sheriff_btn');
       }, 'sheriff-run');
     },
@@ -210,7 +212,7 @@ export const c6Slides: Slide[] = [
         council.style.opacity = tied ? '1' : '0.2';
         if (notify && tied && !unlocked) {
           unlocked = true;
-          ctx.say.bottom('c6_hands_after');
+          ctx.say.after('c6_hands_after');
           ctx.ui.next('c6_hands_btn');
         }
       };
@@ -248,7 +250,7 @@ export const c6Slides: Slide[] = [
       const seasonEl = ctx.ui.readout('', 'pond-season');
       const tallyEl = ctx.ui.readout('', 'pond-tally');
       const extraNote = document.createElement('div');
-      extraNote.className = 'words-bottom';
+      extraNote.className = 'small-print';
 
       let rulesOn = false;
       let choices: number[] = [];
@@ -275,15 +277,17 @@ export const c6Slides: Slide[] = [
           pondG.textContent = '';
           pondG.appendChild(propPond(ctx.rc, false));
           drawFishCount(0);
-          ctx.say.top('c6_pond_dead');
-          ctx.say.bottom('c6_pond_after');
+          ctx.say.clearBottom();
+          ctx.say.after('c6_pond_dead');
+          ctx.say.afterAppend('c6_pond_after');
           enableRulesPhase();
         } else {
           const aliveFish = Math.round(run.finalStock);
-          ctx.say.top('c6_pond_alive', { fish: aliveFish });
-          ctx.say.bottom('c6_pond_after2');
-          extraNote.textContent = words.c6_pond_after3;
-          ctx.ui.add(extraNote);
+          ctx.say.clearBottom();
+          extraNote.textContent = '';
+          ctx.say.after('c6_pond_alive', { fish: aliveFish });
+          ctx.say.afterAppend('c6_pond_after2');
+          ctx.say.afterAppend('c6_pond_after3');
           ctx.ui.next('c6_pond_btn');
         }
       };
@@ -343,6 +347,7 @@ export const c6Slides: Slide[] = [
           if (!rulesOn) sw.setChecked(true, false);
           rulesOn = true;
           choices = [];
+          ctx.say.clearAfter();
           pondG.textContent = '';
           pondG.appendChild(propPond(ctx.rc, true));
           drawFishCount(ctx.kernel.POND.capacity);

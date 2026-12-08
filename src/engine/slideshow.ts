@@ -16,7 +16,7 @@ import { sfx } from './sfx';
 import { Stage } from './stage';
 import { store } from './store';
 import { getFlags, tween, wait } from './tween';
-import { formatWhole, formatWord, setCastTapHandler, setWordContent, type WordVars } from './words';
+import { formatWhole, formatWord, renderWords, setCastTapHandler, setWordContent, type WordVars } from './words';
 
 export interface Slide {
   id: string;
@@ -38,15 +38,20 @@ export interface Ctx {
   say: {
     top(id: WordId, vars?: WordVars): void;
     bottom(id: WordId, vars?: WordVars): void;
+    after(id: WordId, vars?: WordVars): void;
+    afterAppend(id: WordId, vars?: WordVars): void;
     topAppend(text: string): void;
     clearTop(): void;
     clearBottom(): void;
+    clearAfter(): void;
     topEl: HTMLElement;
     bottomEl: HTMLElement;
+    afterEl: HTMLElement;
   };
   ui: {
     clear(): void;
     add(el: HTMLElement): HTMLElement;
+    addEnd(el: HTMLElement): HTMLElement;
     addRow(...els: HTMLElement[]): HTMLDivElement;
     readout(text?: string, testId?: string): HTMLDivElement;
     next(id: WordId, onClick?: () => void): HTMLButtonElement;
@@ -88,6 +93,7 @@ export class Slideshow {
     private topEl: HTMLElement,
     private bottomEl: HTMLElement,
     private controlsEl: HTMLElement,
+    private afterEl: HTMLElement,
     private nextRowEl: HTMLElement,
     private hud: HudView,
   ) {
@@ -168,9 +174,13 @@ export class Slideshow {
     const signal = this.abortCtrl.signal;
 
     this.controlsEl.textContent = '';
+    this.afterEl.textContent = '';
     this.nextRowEl.textContent = '';
     this.topEl.textContent = '';
     this.bottomEl.textContent = '';
+
+    const shell = this.afterEl.closest<HTMLElement>('.app-shell');
+    if (shell) shell.dataset.chapter = String(slide.chapter);
 
     sfx.setSuppressed(slide.id === 'c9_quiet');
     if (slide.id !== 'c0_title') {
@@ -207,8 +217,17 @@ export class Slideshow {
 
     const animateWordsIn = (el: HTMLElement) => {
       if (getFlags().reduceMotion) return;
+      el.classList.remove('entering');
+      void el.offsetWidth;
       el.classList.add('entering');
       requestAnimationFrame(() => el.classList.remove('entering'));
+    };
+
+    const appendAfterLine = (id: WordId, vars?: WordVars) => {
+      const p = document.createElement('p');
+      p.className = 'words-after-line';
+      p.appendChild(renderWords(id, vars));
+      self.afterEl.appendChild(p);
     };
 
     const ctx: Ctx = {
@@ -224,6 +243,7 @@ export class Slideshow {
       say: {
         topEl: this.topEl,
         bottomEl: this.bottomEl,
+        afterEl: this.afterEl,
         top(id: WordId, vars?: WordVars) {
           setWordContent(self.topEl, id, vars);
           animateWordsIn(self.topEl);
@@ -231,6 +251,20 @@ export class Slideshow {
         bottom(id: WordId, vars?: WordVars) {
           setWordContent(self.bottomEl, id, vars);
           animateWordsIn(self.bottomEl);
+        },
+        after(id: WordId, vars?: WordVars) {
+          self.afterEl.textContent = '';
+          appendAfterLine(id, vars);
+          animateWordsIn(self.afterEl);
+        },
+        afterAppend(id: WordId, vars?: WordVars) {
+          const wasEmpty = self.afterEl.childElementCount === 0;
+          appendAfterLine(id, vars);
+          if (wasEmpty) animateWordsIn(self.afterEl);
+          else {
+            const last = self.afterEl.lastElementChild as HTMLElement | null;
+            if (last) animateWordsIn(last);
+          }
         },
         topAppend(text: string) {
           const sp = document.createElement('span');
@@ -243,14 +277,22 @@ export class Slideshow {
         clearBottom() {
           self.bottomEl.textContent = '';
         },
+        clearAfter() {
+          self.afterEl.textContent = '';
+        },
       },
       ui: {
         clear() {
           self.controlsEl.textContent = '';
+          self.afterEl.textContent = '';
           self.nextRowEl.textContent = '';
         },
         add(el: HTMLElement) {
           self.controlsEl.appendChild(el);
+          return el;
+        },
+        addEnd(el: HTMLElement) {
+          self.nextRowEl.appendChild(el);
           return el;
         },
         addRow(...els: HTMLElement[]) {

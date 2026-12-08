@@ -118,8 +118,8 @@ export const c2Slides: Slide[] = [
             ctx.sfx.play('pop', 0.9 + g * 0.04);
           }
           bet.reveal();
-          ctx.say.top('c2_malthus_after');
-          ctx.say.bottom('c2_malthus_after2');
+          ctx.say.after('c2_malthus_after');
+          ctx.say.afterAppend('c2_malthus_after2');
           ctx.ui.next('c2_malthus_btn', () => ctx.jump('c2_levers'));
         },
       });
@@ -173,8 +173,8 @@ export const c2Slides: Slide[] = [
             ctx.sfx.play('pop', 0.9 + g * 0.04);
           }
           bet.reveal();
-          ctx.say.top('c2_malthus_after');
-          ctx.say.bottom('c2_malthus_after2');
+          ctx.say.after('c2_malthus_after');
+          ctx.say.afterAppend('c2_malthus_after2');
           ctx.ui.next('c2_malthus_btn');
         },
       });
@@ -257,12 +257,17 @@ export const c2Slides: Slide[] = [
         birthsSw.input.disabled = true;
         const factor = ctx.kernel.transitionGap(gapGens);
         ctx.recordKernel('transitionGap', Number(factor.toFixed(1)));
-        if (autoDropped) ctx.say.top('c2_levers_auto');
         readout.textContent = formatWord('c2_levers_result', {
           n: gapGens,
           k: factor.toFixed(1),
         });
-        ctx.say.bottom('c2_levers_after');
+        ctx.say.clearBottom();
+        if (autoDropped) {
+          ctx.say.after('c2_levers_auto');
+          ctx.say.afterAppend('c2_levers_after');
+        } else {
+          ctx.say.after('c2_levers_after');
+        }
         ctx.ui.next('c2_levers_btn');
       };
 
@@ -340,8 +345,8 @@ export const c2Slides: Slide[] = [
         onChoose: async (opt) => {
           bet.setReaction(formatWord(`c2_bomb_r_${opt}` as keyof typeof words));
           bet.reveal();
-          ctx.say.top('c2_bomb_after');
-          ctx.say.bottom('c2_bomb_after2');
+          ctx.say.after('c2_bomb_after');
+          ctx.say.afterAppend('c2_bomb_after2');
           ctx.ui.next('c2_bomb_btn');
         },
       });

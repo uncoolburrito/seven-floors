@@ -33,7 +33,8 @@ export const c7Slides: Slide[] = [
         noteG.textContent = '';
         noteG.appendChild(propBanknote(ctx.rc, false));
         ctx.sfx.play('sad');
-        ctx.say.bottom('c7_clock_after');
+        ctx.say.clearBottom();
+        ctx.say.after('c7_clock_after');
         ctx.ui.next('c7_clock_btn');
       };
 
@@ -95,7 +96,8 @@ export const c7Slides: Slide[] = [
         },
         onDone: () => {
           st.react('hop');
-          ctx.say.bottom('c7_sort_after');
+          ctx.say.clearBottom();
+          ctx.say.after('c7_sort_after');
           ctx.ui.next('c7_sort_btn');
         },
       });
@@ -156,8 +158,10 @@ export const c7Slides: Slide[] = [
         });
 
         bet.reveal();
-        ctx.say.top('c7_ladder_result');
-        ctx.say.bottom('c7_ladder_reveal');
+        hintEl?.remove();
+        ctx.say.clearBottom();
+        ctx.say.after('c7_ladder_result');
+        ctx.say.afterAppend('c7_ladder_reveal');
         ctx.ui.next('c7_ladder_btn');
       };
 
@@ -176,6 +180,7 @@ export const c7Slides: Slide[] = [
       }
 
       let pickBtn: HTMLButtonElement;
+      let hintEl: HTMLDivElement | null = null;
       const bet = ctx.ui.bet({
         betId: 'c7_ladder',
         scored: true,
@@ -187,10 +192,10 @@ export const c7Slides: Slide[] = [
         onChoose: (opt) => {
           betChosen = true;
           bet.setReaction(formatWord(`c7_ladder_r_${opt}` as keyof typeof words));
-          const hint = document.createElement('div');
-          hint.className = 'small-print';
-          hint.textContent = words.c7_ladder_do;
-          ctx.ui.add(hint);
+          hintEl = document.createElement('div');
+          hintEl.className = 'small-print';
+          hintEl.textContent = words.c7_ladder_do;
+          ctx.ui.add(hintEl);
           pickBtn = ctx.ui.pickForMe(() => { void triggerTap(4); });
           pickBtn.textContent = words.c7_ladder_pick;
         },
@@ -229,12 +234,11 @@ export const c7Slides: Slide[] = [
         if (ctx.signal.aborted) return;
 
         bet.reveal();
-        ctx.say.top('c7_stuck_result');
-        ctx.say.bottom('c7_stuck_after');
-        const extra = document.createElement('div');
-        extra.className = 'words-bottom';
-        extra.textContent = words.c7_stuck_after2;
-        ctx.ui.add(extra);
+        hintEl?.remove();
+        ctx.say.clearBottom();
+        ctx.say.after('c7_stuck_result');
+        ctx.say.afterAppend('c7_stuck_after');
+        ctx.say.afterAppend('c7_stuck_after2');
         ctx.ui.next('c7_stuck_btn');
       };
 
@@ -253,6 +257,7 @@ export const c7Slides: Slide[] = [
       }
 
       let pickBtn: HTMLButtonElement;
+      let hintEl: HTMLDivElement | null = null;
       const bet = ctx.ui.bet({
         betId: 'c7_stuck',
         scored: true,
@@ -263,11 +268,11 @@ export const c7Slides: Slide[] = [
         ],
         onChoose: (opt) => {
           betChosen = true;
-          ctx.say.bottom(`c7_stuck_r_${opt}` as keyof typeof words);
-          const hint = document.createElement('div');
-          hint.className = 'small-print';
-          hint.textContent = words.c7_stuck_do;
-          ctx.ui.add(hint);
+          bet.setReaction(formatWord(`c7_stuck_r_${opt}` as keyof typeof words));
+          hintEl = document.createElement('div');
+          hintEl.className = 'small-print';
+          hintEl.textContent = words.c7_stuck_do;
+          ctx.ui.add(hintEl);
           pickBtn = ctx.ui.pickForMe(() => { void triggerTap(4); });
         },
       });
@@ -299,7 +304,7 @@ export const c7Slides: Slide[] = [
       ctx.stage.add('d_fence', fence, 'props');
 
       const noteEl = document.createElement('div');
-      noteEl.className = 'words-bottom';
+      noteEl.className = 'small-print';
 
       let reachedZero = false;
       const update = (pct: number, notify: boolean) => {
@@ -314,7 +319,7 @@ export const c7Slides: Slide[] = [
 
         if (notify && pct === 0 && !reachedZero) {
           reachedZero = true;
-          ctx.say.bottom('c7_dial_after');
+          ctx.say.after('c7_dial_after');
           ctx.ui.next('c7_dial_btn');
         }
       };
@@ -353,11 +358,8 @@ export const c7Slides: Slide[] = [
           { id: 'richer', labelId: 'c7_wants_o_richer' },
         ],
         onChoose: async () => {
-          ctx.say.top('c7_wants_r');
-          const after = document.createElement('div');
-          after.className = 'words-bottom';
-          after.textContent = words.c7_wants_after;
-          ctx.ui.add(after);
+          ctx.say.after('c7_wants_r');
+          ctx.say.afterAppend('c7_wants_after');
           await ctx.ui.placeFloor(7, 'c7_wants_btn');
           void PAPER;
           void SOFT_INK;

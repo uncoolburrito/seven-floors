@@ -60,9 +60,9 @@ export function createHoldButton(opts: HoldButtonOptions): {
   const tick = (now: number) => {
     if (!holding || done) return;
     const total = scaleMs(opts.durationMs);
-    const dt = now - lastT;
+    const dt = Math.max(0, now - lastT);
     lastT = now;
-    progress = Math.min(1, progress + dt / total);
+    progress = Math.max(0, Math.min(1, progress + dt / total));
     bar.style.width = `calc(${(progress * 100).toFixed(1)}% - 8px)`;
     opts.onProgress(progress);
     if (progress >= 1) {
@@ -89,11 +89,17 @@ export function createHoldButton(opts: HoldButtonOptions): {
 
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    try {
+      btn.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore synthetic events without an active pointerId
+    }
     startHold();
   });
   btn.addEventListener('pointerup', stopHold);
   btn.addEventListener('pointercancel', stopHold);
-  btn.addEventListener('pointerleave', stopHold);
+  window.addEventListener('pointerup', stopHold);
+  window.addEventListener('pointercancel', stopHold);
   btn.addEventListener('keydown', (e) => {
     if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
       e.preventDefault();

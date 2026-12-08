@@ -5,7 +5,7 @@ import { createPeep } from '../draw/peep';
 import { propBank, propField, propGranary, propLever, propPin, propPond, propToast, propWorks } from '../draw/props';
 import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
-import { formatWord, renderWords } from '../engine/words';
+import { formatWord } from '../engine/words';
 
 const CARD_WORD: Record<string, WordId> = {
   bitcoin: 'c9_which_card_bitcoin',
@@ -314,9 +314,10 @@ export const c9Slides: Slide[] = [
         if (right) {
           ctx.sfx.play('plink');
           if (!missedCurrent) firstTryScore++;
-          ctx.say.bottom(CARD_REACT[card.id]!);
+          ctx.say.after(CARD_REACT[card.id]!);
           idx++;
           if (idx >= cards.length) {
+            ctx.say.clearBottom();
             curCardEl.textContent = formatWord('c9_which_score', { n: firstTryScore });
             floorBtnsRow.remove();
             const endRow = ctx.ui.addRow();
@@ -329,7 +330,7 @@ export const c9Slides: Slide[] = [
         } else {
           missedCurrent = true;
           ctx.sfx.play('sad');
-          ctx.say.bottom('c9_which_wrong');
+          ctx.say.after('c9_which_wrong');
         }
       };
 
@@ -395,10 +396,6 @@ export const c9Slides: Slide[] = [
       );
       ctx.stage.add('three_stamp_pad', pad, 'props');
 
-      const box = document.createElement('div');
-      box.className = 'controls-area';
-      ctx.ui.add(box);
-
       const ids: WordId[] = ['c9_three_1', 'c9_three_2', 'c9_three_3'];
       const groups: FloorNum[][] = [
         [1, 2, 3, 4],
@@ -412,13 +409,11 @@ export const c9Slides: Slide[] = [
         ctx.sfx.play('stamp');
         groups[step]!.forEach((f) => lit.add(f));
         drawBigBuilding(ctx, undefined, lit);
-        const line = document.createElement('div');
-        line.className = 'words-bottom';
-        line.appendChild(renderWords(ids[step]!));
-        box.appendChild(line);
+        ctx.say.afterAppend(ids[step]!);
         step++;
         if (step === 3) {
           disableInteractive(pad);
+          ctx.say.clearBottom();
           ctx.ui.next('c9_three_btn');
         }
       };
@@ -444,9 +439,10 @@ export const c9Slides: Slide[] = [
       const onTap = (f: FloorNum) => {
         tapped.add(f);
         ctx.sfx.play('plink', 0.8 + f * 0.06);
-        ctx.say.bottom(`c9_big_f${f}` as WordId);
+        ctx.say.after(`c9_big_f${f}` as WordId);
         if (tapped.size >= 3) {
-          ctx.say.top('c9_big_bottom');
+          ctx.say.clearBottom();
+          ctx.say.afterAppend('c9_big_bottom');
           ctx.ui.next('c9_big_btn');
         }
       };
@@ -511,19 +507,21 @@ export const c9Slides: Slide[] = [
         label: words.c9_breath_hold,
         durationMs: 8500,
         onProgress: (p) => {
-          const step = Math.min(8, Math.floor(p * 8) + 1);
-          if (!shown.has(step)) {
-            shown.add(step);
-            if (step <= 7) lit.add(step as FloorNum);
-            drawBigBuilding(ctx, undefined, lit);
-            ctx.say.topAppend(words[clauseIds[step - 1]!]);
-            ctx.sfx.play('plink', 0.8 + step * 0.04);
-            if (step === 8) {
-              // Arrow from top back to floor 1
-              const arrow = sketch((seed, mult) =>
-                ctx.rc.path('M 555 110 C 640 160 640 340 555 385', { seed, stroke: INK, strokeWidth: 3 * mult }),
-              );
-              ctx.stage.add('loop_arrow', arrow, 'fx');
+          const targetStep = Math.max(1, Math.min(8, Math.floor(p * 8) + 1));
+          for (let step = 1; step <= targetStep; step++) {
+            if (!shown.has(step)) {
+              shown.add(step);
+              if (step <= 7) lit.add(step as FloorNum);
+              drawBigBuilding(ctx, undefined, lit);
+              ctx.say.topAppend(words[clauseIds[step - 1]!]);
+              ctx.sfx.play('plink', 0.8 + step * 0.04);
+              if (step === 8) {
+                // Arrow from top back to floor 1
+                const arrow = sketch((seed, mult) =>
+                  ctx.rc.path('M 555 110 C 640 160 640 340 555 385', { seed, stroke: INK, strokeWidth: 3 * mult }),
+                );
+                ctx.stage.add('loop_arrow', arrow, 'fx');
+              }
             }
           }
         },
@@ -532,13 +530,11 @@ export const c9Slides: Slide[] = [
           const toast = svgEl('g', { transform: 'translate(400 72) scale(0.7)' }, propToast(ctx.rc, 7));
           ctx.stage.add('breath_toast', toast, 'fx');
           const score = ctx.store.scoreSummary();
-          const finalLine = document.createElement('div');
-          finalLine.className = 'words-bottom';
-          finalLine.textContent = words.c9_breath_bottom;
-          ctx.say.topEl.appendChild(finalLine);
-          ctx.say.bottom('c9_bets', { n: score.right, m: score.total });
+          ctx.say.after('c9_breath_bottom');
+          ctx.say.afterAppend('c9_bets', { n: score.right, m: score.total });
 
-          const row = ctx.ui.addRow();
+          const row = document.createElement('div');
+          row.className = 'controls-row';
           const again = ctx.ui.btn('c9_end_again', () => {
             ctx.store.reset();
             ctx.jump('c0_title');
@@ -570,14 +566,17 @@ export const c9Slides: Slide[] = [
             if (navigator.clipboard?.writeText) {
               await navigator.clipboard.writeText(shareUrl);
             }
-            ctx.say.bottom('ui_copied');
+            const labelSpan = shareBtn.el.querySelector('span');
+            if (labelSpan) labelSpan.textContent = words.ui_copied;
+            else shareBtn.el.textContent = words.ui_copied;
           }, 'share-btn');
           row.appendChild(shareBtn.el);
 
           const credit = document.createElement('div');
           credit.className = 'small-print';
           credit.textContent = words.c9_end_credit;
-          ctx.ui.add(credit);
+          ctx.ui.addEnd(row);
+          ctx.ui.addEnd(credit);
         },
       });
     },

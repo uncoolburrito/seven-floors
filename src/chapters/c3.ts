@@ -90,12 +90,10 @@ export const c3Slides: Slide[] = [
             explorer.react('hop');
             strength = 3;
             drawStrength();
-            ctx.say.top('c3_alone_r_ask');
-            ctx.say.bottom('c3_alone_after');
-            const extra = document.createElement('div');
-            extra.className = 'words-bottom';
-            extra.textContent = words.c3_alone_after2;
-            ctx.ui.add(extra);
+            ctx.say.clearBottom();
+            ctx.say.after('c3_alone_r_ask');
+            ctx.say.afterAppend('c3_alone_after');
+            ctx.say.afterAppend('c3_alone_after2');
             ctx.ui.next('c3_alone_btn');
           }, 'creek-ask');
         }
@@ -165,7 +163,8 @@ export const c3Slides: Slide[] = [
               }
             }
             phase = 'done';
-            ctx.say.bottom('c3_copy_after');
+            ctx.say.clearBottom();
+            ctx.say.after('c3_copy_after');
             ctx.ui.next('c3_copy_btn');
           }, 'spread-recipe');
         }
@@ -294,7 +293,7 @@ export const c3Slides: Slide[] = [
             ctx.sfx.play('tick', 0.85 + step * 0.05);
           }
           bet.reveal();
-          ctx.say.bottom('c3_size_after');
+          ctx.say.after('c3_size_after');
           ctx.ui.next('c3_size_btn');
         },
       });
@@ -339,7 +338,8 @@ export const c3Slides: Slide[] = [
         },
         onDone: () => {
           holdBtn.el.disabled = true;
-          ctx.say.bottom('c3_stick_after');
+          ctx.say.clearBottom();
+          ctx.say.after('c3_stick_after');
           ctx.ui.next('c3_stick_btn');
         },
       });
@@ -434,7 +434,8 @@ export const c3Slides: Slide[] = [
         renderNetwork(connectivity, finalAlive);
         if (finalAlive <= 6 && !nextAdded) {
           nextAdded = true;
-          ctx.say.bottom('c3_loss_after');
+          ctx.say.clearBottom();
+          ctx.say.after('c3_loss_after');
           ctx.ui.next('c3_loss_btn');
         }
       }, 'run-60-seasons');

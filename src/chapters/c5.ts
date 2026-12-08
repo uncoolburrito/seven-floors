@@ -40,12 +40,12 @@ export const c5Slides: Slide[] = [
             stranger.setState('happy');
             you.setState('sad');
             await ctx.tween(420, (t) => stranger.setXY(560 + t * 180, 310));
-            ctx.say.top('c5_stranger_r_trade');
+            ctx.say.after('c5_stranger_r_trade');
           } else {
             faintToaster.setAttribute('opacity', '0.12');
-            ctx.say.top('c5_stranger_r_keep');
+            ctx.say.after('c5_stranger_r_keep');
           }
-          ctx.say.bottom('c5_stranger_after');
+          ctx.say.afterAppend('c5_stranger_after');
           ctx.ui.next('c5_stranger_btn');
         },
       });
@@ -88,7 +88,7 @@ export const c5Slides: Slide[] = [
           { id: 'honest', labelId: 'c5_cheat_o_honest' },
         ],
         onChoose: async (opt) => {
-          ctx.say.bottom(`c5_cheat_r_${opt}` as keyof typeof words);
+          bet.setReaction(formatWord(`c5_cheat_r_${opt}` as keyof typeof words));
           const cheatSeries = ctx.kernel.cheatHaulBySeason(30);
           const honestFinal = ctx.kernel.honestHaul();
           ctx.recordKernel('cheatHaulBySeason', cheatSeries);
@@ -112,7 +112,7 @@ export const c5Slides: Slide[] = [
             b: honestFinal,
           });
           bet.reveal();
-          ctx.say.bottom('c5_cheat_after');
+          ctx.say.after('c5_cheat_after');
           ctx.ui.next('c5_cheat_btn');
         },
       });
@@ -160,10 +160,11 @@ export const c5Slides: Slide[] = [
         if (notify && cHaul > hHaul && !finished) {
           finished = true;
           ctx.sfx.play('pop');
-          ctx.say.top('c5_town_wins');
+          ctx.say.clearBottom();
+          ctx.say.after('c5_town_wins');
           await ctx.wait(1500);
           if (ctx.signal.aborted) return;
-          ctx.say.bottom('c5_town_after');
+          ctx.say.afterAppend('c5_town_after');
           ctx.ui.next('c5_town_btn');
         }
       };
@@ -240,6 +241,7 @@ export const c5Slides: Slide[] = [
 
       const showBet = () => {
         ctx.say.top('c5_ring_q');
+        ctx.say.clearBottom();
         const bet = ctx.ui.bet({
           betId: 'c5_ring',
           scored: true,
@@ -260,9 +262,9 @@ export const c5Slides: Slide[] = [
                 peeps[t.buyer]?.react('hop');
                 ctx.sfx.play('coin', 0.9 + t.buyer * 0.05);
               }
-              ctx.say.top('c5_ring_result');
               bet.reveal();
-              ctx.say.bottom('c5_ring_after');
+              ctx.say.after('c5_ring_result');
+              ctx.say.afterAppend('c5_ring_after');
               ctx.ui.next('c5_ring_btn');
             }, 'drop-coin');
           },
@@ -304,7 +306,8 @@ export const c5Slides: Slide[] = [
         }
         works.textContent = '';
         works.appendChild(propWorks(ctx.rc, 'toast', false));
-        ctx.say.bottom('c5_bank_bottom');
+        ctx.say.clearBottom();
+        ctx.say.after('c5_bank_bottom');
         ctx.ui.next('c5_bank_btn');
       };
 
@@ -316,7 +319,7 @@ export const c5Slides: Slide[] = [
           await travelAlong(ctx.stage.fxLayer, ctx.rc, 120 + i * 50, 355, 310, 235, 'coin', 140, ctx.signal);
           ctx.sfx.play('coin');
         }
-        ctx.say.top('c5_bank_lend');
+        ctx.say.bottom('c5_bank_lend');
         makeInteractive(bank, {
           ariaLabel: words.c5_bank_lend,
           testId: 'lend-vault',
@@ -365,7 +368,7 @@ export const c5Slides: Slide[] = [
           const res = ctx.kernel.bankRun({ playerJoins });
           ctx.recordKernel('bankRun', res);
 
-          ctx.say.top('c5_run_bubble');
+          ctx.say.bottom('c5_run_bubble');
           for (let step = 0; step < Math.min(res.queue.length, 6); step++) {
             const p = queuePeeps[step];
             if (p) {
@@ -384,8 +387,9 @@ export const c5Slides: Slide[] = [
           closedTxt.textContent = words.c5_run_closed;
           ctx.sfx.play('thud');
 
-          ctx.say.top(playerJoins ? 'c5_run_r_line' : 'c5_run_r_leave');
-          ctx.say.bottom('c5_run_after');
+          ctx.say.clearBottom();
+          ctx.say.after(playerJoins ? 'c5_run_r_line' : 'c5_run_r_leave');
+          ctx.say.afterAppend('c5_run_after');
           ctx.ui.next('c5_run_btn');
         },
       });
@@ -440,15 +444,21 @@ export const c5Slides: Slide[] = [
         bank.appendChild(propBank(ctx.rc, res.failed));
         if (useLender) {
           triedLender = true;
-          ctx.say.bottom('c5_patch_r_lender');
+          ctx.say.after('c5_patch_r_lender');
         } else if (useInsurance) {
           triedInsurance = true;
-          ctx.say.bottom('c5_patch_r_insurance');
+          ctx.say.after('c5_patch_r_insurance');
         }
-        if (triedLender && triedInsurance && !nextAdded) {
-          nextAdded = true;
-          ctx.say.top('c5_patch_after');
-          ctx.ui.next('c5_patch_btn');
+        if (triedLender && triedInsurance) {
+          if (useLender || useInsurance) {
+            ctx.say.afterAppend('c5_patch_after');
+          } else {
+            ctx.say.after('c5_patch_after');
+          }
+          if (!nextAdded) {
+            nextAdded = true;
+            ctx.ui.next('c5_patch_btn');
+          }
         }
       }, 'replay-rumour');
     },

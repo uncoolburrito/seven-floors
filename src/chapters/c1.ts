@@ -155,7 +155,7 @@ export const c1Slides: Slide[] = [
           answered = true;
           bet.setReaction(formatWord(`c1_work_r_${opt}` as keyof typeof words));
           bet.reveal();
-          ctx.say.bottom('c1_work_after');
+          ctx.say.after('c1_work_after');
           wastedEl.style.display = '';
           wastedEl.textContent = formatWord('c1_work_wasted', { n: wasted });
           makeInteractive(fieldEl, {
@@ -205,7 +205,8 @@ export const c1Slides: Slide[] = [
           onDone: () => {
             holdBtn.el.disabled = true;
             ctx.stage.getPeep('farmer')?.react('hop');
-            ctx.say.bottom('c1_recipe_after');
+            ctx.say.clearBottom();
+            ctx.say.after('c1_recipe_after');
             ctx.ui.next('c1_recipe_btn');
           },
         });
@@ -246,7 +247,8 @@ export const c1Slides: Slide[] = [
           readout.textContent = formatWord('c1_valve_readout', { n: lim });
           if (stop.value <= 0.25 && !completed) {
             completed = true;
-            ctx.say.bottom('c1_valve_after');
+            ctx.say.clearBottom();
+            ctx.say.after('c1_valve_after');
             ctx.ui.next('c1_valve_btn');
           }
         },
@@ -317,7 +319,8 @@ export const c1Slides: Slide[] = [
           if (crankSeconds >= 10 && !unlockedDiesel) {
             unlockedDiesel = true;
             bet.reveal();
-            ctx.say.bottom('c1_crank_ten');
+            ctx.say.clearBottom();
+            ctx.say.after('c1_crank_ten');
             const dieselBtn = ctx.ui.btn('c1_crank_diesel', () => {
               if (usedDiesel) return;
               usedDiesel = true;
@@ -329,7 +332,7 @@ export const c1Slides: Slide[] = [
               meter.textContent = formatWord('c1_crank_meter', { wh: String(ctx.kernel.CRANK.toastWh) });
               toasterWrap.textContent = '';
               toasterWrap.appendChild(propToaster(ctx.rc, { colour: FLOOR_COLOURS[2] }));
-              ctx.say.bottom('c1_crank_after');
+              ctx.say.after('c1_crank_after');
               ctx.ui.next('c1_crank_btn');
             }, 'burn-diesel');
           }
@@ -409,7 +412,8 @@ export const c1Slides: Slide[] = [
 
         if (count === 3) {
           disableInteractive(pad);
-          ctx.say.top('c1_wrap_bottom');
+          ctx.say.clearBottom();
+          ctx.say.after('c1_wrap_bottom');
           await ctx.ui.placeFloor(1, 'c1_wrap_btn');
         }
       };

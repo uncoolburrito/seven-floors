@@ -123,7 +123,8 @@ export const c4Slides: Slide[] = [
           ctx.recordKernel('pinsPerDay', made);
           countEl.textContent = formatWord('c4_alone_count', { n: made });
           ctx.sfx.play('ding');
-          ctx.say.bottom('c4_alone_after');
+          ctx.say.clearBottom();
+          ctx.say.after('c4_alone_after');
           ctx.ui.next('c4_alone_btn');
         }
       }, 'pin-step-btn');
@@ -164,7 +165,7 @@ export const c4Slides: Slide[] = [
           }
           countEl.textContent = formatWord('c4_split_count', { n: ctx.formatWhole(target) });
           bet.reveal();
-          ctx.say.bottom('c4_split_after');
+          ctx.say.after('c4_split_after');
           ctx.ui.next('c4_split_btn');
         },
       });
@@ -181,7 +182,7 @@ export const c4Slides: Slide[] = [
       const stops = [100, 500, 1000, 5000, 10000, 25000, 48000, 100000];
       const busyEl = ctx.ui.readout('', 'market-busy');
       const noteEl = document.createElement('div');
-      noteEl.className = 'words-bottom';
+      noteEl.className = 'small-print';
 
       let reachedFull = false;
       const updateForDemand = (n: number, notify: boolean) => {
@@ -218,7 +219,7 @@ export const c4Slides: Slide[] = [
 
         if (notify && n >= 48000 && !reachedFull) {
           reachedFull = true;
-          ctx.say.bottom('c4_market_after');
+          ctx.say.after('c4_market_after');
           ctx.ui.next('c4_market_btn');
         }
       };
@@ -245,8 +246,6 @@ export const c4Slides: Slide[] = [
         formatWord('c4_split_count', { n: ctx.formatWhole(ctx.kernel.pinsPerDay(10, true)) }),
         'break-count',
       );
-      const after2 = document.createElement('div');
-      after2.className = 'words-bottom';
 
       let broken = false;
       const sendHome = (idx: number) => {
@@ -259,9 +258,8 @@ export const c4Slides: Slide[] = [
         const stopped = ctx.kernel.pinsPerDay(9, true);
         ctx.recordKernel('pinsPerDay', stopped);
         countEl.textContent = words.c4_break_count;
-        ctx.say.bottom('c4_break_after');
-        after2.textContent = words.c4_break_after2;
-        ctx.ui.add(after2);
+        ctx.say.after('c4_break_after');
+        ctx.say.afterAppend('c4_break_after2');
         ctx.ui.next('c4_break_btn');
       };
 

@@ -42,6 +42,10 @@ if (root) {
   const controlsArea = document.createElement('div');
   controlsArea.className = 'controls-area';
 
+  const afterWords = document.createElement('div');
+  afterWords.className = 'words-area words-after';
+  afterWords.setAttribute('aria-live', 'polite');
+
   const nextRow = document.createElement('div');
   nextRow.className = 'next-row';
 
@@ -54,6 +58,7 @@ if (root) {
     stageWrap,
     bottomWords,
     controlsArea,
+    afterWords,
     nextRow,
     hud.bottomHud,
   );
@@ -73,6 +78,6 @@ if (root) {
     ...c9Slides,
   ];
 
-  show = new Slideshow(allSlides, stage, topWords, bottomWords, controlsArea, nextRow, hud);
+  show = new Slideshow(allSlides, stage, topWords, bottomWords, controlsArea, afterWords, nextRow, hud);
   show.start();
 }

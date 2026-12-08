@@ -195,7 +195,8 @@ export const c0Slides: Slide[] = [
         ]);
 
         readout.style.display = 'none';
-        ctx.say.bottom('c0_story_after');
+        ctx.say.clearBottom();
+        ctx.say.after('c0_story_after');
         ctx.ui.next('c0_story_btn');
       };
 
@@ -247,7 +248,8 @@ export const c0Slides: Slide[] = [
           melted.setAttribute('transform', `translate(430 ${(300 + t * 14).toFixed(1)}) scale(${(1.85 * 1.06).toFixed(2)} ${(1.85 * 0.82).toFixed(2)})`);
         });
         plugBtn.el.remove();
-        ctx.say.bottom('c0_try_after');
+        ctx.say.clearBottom();
+        ctx.say.after('c0_try_after');
         ctx.ui.next('c0_try_btn');
       }, 'plug-in');
     },
@@ -296,8 +298,9 @@ export const c0Slides: Slide[] = [
           ctx.sfx.play('plink', 0.85 + f * 0.05);
           await ctx.wait(160);
         }
-        ctx.say.top('c0_q_mid');
-        ctx.say.bottom('c0_q_bottom');
+        ctx.say.clearBottom();
+        ctx.say.after('c0_q_mid');
+        ctx.say.afterAppend('c0_q_bottom');
         ctx.ui.next('c0_q_btn');
       };
 

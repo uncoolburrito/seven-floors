@@ -62,7 +62,7 @@ export const c8Slides: Slide[] = [
             el.setAttribute('fill', INK);
             el.setAttribute('font-weight', '700');
           });
-          ctx.say.bottom('c8_loop_after');
+          ctx.say.after('c8_loop_after');
           ctx.ui.next('c8_loop_btn');
         },
       });
@@ -116,7 +116,8 @@ export const c8Slides: Slide[] = [
 
         if (notify && familyPlots && !unlocked) {
           unlocked = true;
-          ctx.say.top('c8_switch_after');
+          ctx.say.clearBottom();
+          ctx.say.after('c8_switch_after');
           ctx.ui.next('c8_switch_btn');
         }
       };
@@ -248,7 +249,7 @@ export const c8Slides: Slide[] = [
       drawWeb(curSpare);
 
       const showBet = () => {
-        ctx.say.top('c8_slack_q');
+        ctx.say.bottom('c8_slack_q');
         const bet = ctx.ui.bet({
           betId: 'c8_slack',
           scored: true,
@@ -266,8 +267,8 @@ export const c8Slides: Slide[] = [
                 bet.reveal();
                 if (!sentFirstShock) {
                   sentFirstShock = true;
-                  ctx.say.top('c8_slack_after');
-                  ctx.say.bottom('c8_slack_hint');
+                  ctx.say.after('c8_slack_after');
+                  ctx.say.afterAppend('c8_slack_hint');
                   ctx.ui.next('c8_slack_btn');
                 }
               }, 'send-shock');
@@ -331,7 +332,8 @@ export const c8Slides: Slide[] = [
           const y = 230 - t * 65;
           slice.setAttribute('transform', `translate(400 ${y.toFixed(1)}) scale(0.95)`);
         });
-        ctx.say.bottom('c8_toast_after');
+        ctx.say.clearBottom();
+        ctx.say.after('c8_toast_after');
         ctx.ui.next('c8_toast_btn');
       }, 'push-lever');
       void appPath;
