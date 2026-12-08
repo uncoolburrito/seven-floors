@@ -3,7 +3,7 @@ import { FLOOR_COLOURS, INK, PAPER, SOFT_INK } from '../config';
 import { words } from '../content/words.en';
 import { createPeep, miniPeep, type PeepHandle } from '../draw/peep';
 import { propField, propLever, propPlate, propSack } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
 import { formatWord } from '../engine/words';
 
@@ -64,22 +64,65 @@ export const c2Slides: Slide[] = [
     async enter(ctx) {
       ctx.stage.clear();
       ctx.say.top('c2_meet_top');
-      ctx.say.bottom('c2_meet_bottom');
+      const introLine = document.createElement('div');
+      introLine.className = 'words-bottom';
+      introLine.textContent = words.c2_meet_bottom;
+      ctx.say.topEl.appendChild(introLine);
 
       const field = svgEl('g', { transform: 'translate(290 385) scale(0.95 0.75)' });
       field.appendChild(propField(ctx.rc, 220, 95, FLOOR_COLOURS[1]));
       ctx.stage.add('c2_field', field, 'props');
 
       const food = ctx.kernel.fieldLimit(true, 1);
+      const series = ctx.kernel.malthusRun(10, food, 7);
       const ratio = ctx.kernel.foodPerHead(10, food);
       ctx.recordKernel('foodPerHead', ratio);
       drawFoodPiles(ctx, ratio);
       drawVillageGroup(ctx, 10);
 
-      ctx.ui.readout(formatWord('c2_plate', { x: ratio.toFixed(1) }), 'plate-readout');
+      const plateReadout = ctx.ui.readout(
+        formatWord('c2_plate', { x: ratio.toFixed(1) }),
+        'plate-readout',
+      );
 
       await ctx.wait(2000);
-      if (!ctx.signal.aborted) ctx.next();
+      if (ctx.signal.aborted) return;
+
+      // Reveal the 2.2 bet right below while keeping the Floor 2 intro visible!
+      ctx.recordKernel('malthusRun', series);
+      ctx.say.bottom('c2_malthus_q');
+      const genReadout = ctx.ui.readout(
+        formatWord('c2_malthus_gen', { n: 0, pop: series[0]! }),
+        'gen-readout',
+      );
+
+      const bet = ctx.ui.bet({
+        betId: 'c2_malthus',
+        scored: true,
+        options: [
+          { id: 'four', labelId: 'c2_malthus_o_four' },
+          { id: 'twice', labelId: 'c2_malthus_o_twice' },
+          { id: 'same', labelId: 'c2_malthus_o_same' },
+        ],
+        onChoose: async (opt) => {
+          ctx.say.bottom(`c2_malthus_r_${opt}` as keyof typeof words);
+          for (let g = 1; g < series.length; g++) {
+            await ctx.wait(900);
+            if (ctx.signal.aborted) return;
+            const pop = series[g]!;
+            const ph = ctx.kernel.foodPerHead(pop, food);
+            drawFoodPiles(ctx, ph);
+            drawVillageGroup(ctx, pop);
+            plateReadout.textContent = formatWord('c2_plate', { x: ph.toFixed(1) });
+            genReadout.textContent = formatWord('c2_malthus_gen', { n: g, pop });
+            ctx.sfx.play('pop', 0.9 + g * 0.04);
+          }
+          bet.reveal();
+          ctx.say.top('c2_malthus_after');
+          ctx.say.bottom('c2_malthus_after2');
+          ctx.ui.next('c2_malthus_btn', () => ctx.jump('c2_levers'));
+        },
+      });
     },
   },
   {
@@ -150,11 +193,43 @@ export const c2Slides: Slide[] = [
       let pop = 40;
       let gapGens = 0;
 
+      const pullDeaths = () => {
+        if (!deathsHigh) return;
+        deathsHigh = false;
+        deathsSw.setChecked(true, true);
+        deathsSw.input.disabled = true;
+        midwife.react('hop');
+        drawLevers();
+        void runLoop();
+      };
+
+      const pullBirths = () => {
+        if (deathsHigh || !birthsHigh) return;
+        birthsHigh = false;
+        birthsSw.setChecked(true, true);
+        drawLevers();
+        finish(false);
+      };
+
       const drawLevers = () => {
-        const bl = svgEl('g', { transform: 'translate(105 260)', style: 'cursor:pointer' });
+        const bl = svgEl('g', { transform: 'translate(105 260)' });
         bl.appendChild(propLever(ctx.rc, words.c2_levers_label_births, birthsHigh, FLOOR_COLOURS[2]));
-        const dl = svgEl('g', { transform: 'translate(695 260)', style: 'cursor:pointer' });
+        if (!deathsHigh && birthsHigh) {
+          makeInteractive(bl, {
+            ariaLabel: words.c2_levers_label_births,
+            onActivate: pullBirths,
+            signal: ctx.signal,
+          });
+        }
+        const dl = svgEl('g', { transform: 'translate(695 260)' });
         dl.appendChild(propLever(ctx.rc, words.c2_levers_label_deaths, deathsHigh, FLOOR_COLOURS[4]));
+        if (deathsHigh) {
+          makeInteractive(dl, {
+            ariaLabel: words.c2_levers_label_deaths,
+            onActivate: pullDeaths,
+            signal: ctx.signal,
+          });
+        }
         ctx.stage.add('lever_births', bl, 'props');
         ctx.stage.add('lever_deaths', dl, 'props');
       };
@@ -166,7 +241,6 @@ export const c2Slides: Slide[] = [
         onTap: () => midwife.react('hop'),
       });
       ctx.stage.addPeep('midwife', midwife, 'midwife');
-      drawLevers();
       drawVillageGroup(ctx, Math.round(pop));
 
       const readout = ctx.ui.readout(
@@ -198,6 +272,7 @@ export const c2Slides: Slide[] = [
           if (ctx.signal.aborted || !birthsHigh) break;
           if (step >= 2 && birthsSw.input.disabled) {
             birthsSw.input.disabled = false;
+            drawLevers();
             ctx.say.bottom('c2_levers_wait');
           }
           await ctx.wait(1400);
@@ -207,7 +282,7 @@ export const c2Slides: Slide[] = [
           ctx.recordKernel('transitionStep', Math.round(pop));
           drawVillageGroup(ctx, Math.round(pop));
           readout.textContent = formatWord('c2_levers_growing', { pop: Math.round(pop) });
-          ctx.sfx.play('tick', 0.9 + step * 0.06);
+          ctx.sfx.play('tick', 0.9 + step * 0.04);
         }
         if (!ctx.signal.aborted && birthsHigh) {
           birthsHigh = false;
@@ -222,12 +297,7 @@ export const c2Slides: Slide[] = [
         label: words.c2_levers_label_deaths,
         floor: 2,
         onChange: (down) => {
-          if (!down || !deathsHigh) return;
-          deathsHigh = false;
-          deathsSw.input.disabled = true;
-          midwife.react('hop');
-          drawLevers();
-          void runLoop();
+          if (down) pullDeaths();
         },
       });
 
@@ -236,13 +306,11 @@ export const c2Slides: Slide[] = [
         label: words.c2_levers_label_births,
         floor: 2,
         onChange: (down) => {
-          if (!down || deathsHigh || !birthsHigh) return;
-          birthsHigh = false;
-          drawLevers();
-          finish(false);
+          if (down) pullBirths();
         },
       });
       birthsSw.input.disabled = true;
+      drawLevers();
     },
   },
   {
@@ -270,8 +338,10 @@ export const c2Slides: Slide[] = [
           { id: 'no', labelId: 'c2_bomb_o_no' },
         ],
         onChoose: async (opt) => {
-          ctx.say.bottom(`c2_bomb_r_${opt}` as keyof typeof words);
-          await ctx.wait(450);
+          const reactEl = document.createElement('div');
+          reactEl.className = 'small-print';
+          reactEl.textContent = formatWord(`c2_bomb_r_${opt}` as keyof typeof words);
+          bet.el.after(reactEl);
           bet.reveal();
           ctx.say.top('c2_bomb_after');
           ctx.say.bottom('c2_bomb_after2');

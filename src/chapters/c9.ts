@@ -109,22 +109,24 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
       pop = ctx.kernel.transitionStep(pop, bHigh ? 'high' : 'low', dHigh ? 'high' : 'low');
       out.textContent = formatWord('c2_levers_growing', { pop: Math.round(pop) });
     };
-    ctx.ui.toggle({ name: 'sb-b', label: words.c2_levers_label_births, checked: true, floor: 2, onChange: (v) => { bHigh = !v; } });
-    ctx.ui.toggle({ name: 'sb-d', label: words.c2_levers_label_deaths, checked: false, floor: 2, onChange: (v) => { dHigh = !v; } });
+    ctx.ui.toggle({ name: 'sb-b', label: `${words.c2_levers_label_births} (low)`, checked: false, floor: 2, onChange: (v) => { bHigh = !v; } });
+    ctx.ui.toggle({ name: 'sb-d', label: `${words.c2_levers_label_deaths} (low)`, checked: true, floor: 2, onChange: (v) => { dHigh = !v; } });
     ctx.ui.btn('c6_sheriff_run', step, 'sb-step');
     step();
   } else if (toyKey === 'c9_sandbox_recipes') {
     const out = ctx.ui.readout('', 'sb-out');
+    const sync = (c: number) => {
+      const res = ctx.kernel.knowledgeRun({ connectivity: c });
+      out.textContent = formatWord('c3_loss_readout', { n: res.alive[res.alive.length - 1]! });
+    };
     ctx.ui.dial({
       name: 'sb-lines',
       labelText: words.c3_loss_bottom,
       floor: 3,
       stops: ctx.kernel.KNOWLEDGE_LEVELS.map((c) => ({ value: c, label: `${Math.round(c * 100)}%` })),
-      onChange: (s) => {
-        const res = ctx.kernel.knowledgeRun({ connectivity: s.value });
-        out.textContent = formatWord('c3_loss_readout', { n: res.alive[res.alive.length - 1]! });
-      },
+      onChange: (s) => sync(s.value),
     });
+    sync(ctx.kernel.KNOWLEDGE_LEVELS[0]);
   } else if (toyKey === 'c9_sandbox_pins') {
     const out = ctx.ui.readout('', 'sb-out');
     let split = true;
@@ -226,16 +228,18 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     sync();
   } else if (toyKey === 'c9_sandbox_web') {
     const out = ctx.ui.readout('', 'sb-out');
+    const sync = (spare: number) => {
+      const res = ctx.kernel.slackCascade(spare);
+      out.textContent = formatWord('c8_slack_count', { n: res.failed });
+    };
     ctx.ui.dial({
       name: 'sb-web',
       labelText: words.c8_slack_bottom,
       floor: 4,
       stops: ctx.kernel.SLACK_LEVELS.map((l) => ({ value: l.spare, label: `${Math.round(l.spare * 100)}%` })),
-      onChange: (s) => {
-        const res = ctx.kernel.slackCascade(s.value);
-        out.textContent = formatWord('c8_slack_count', { n: res.failed });
-      },
+      onChange: (s) => sync(s.value),
     });
+    sync(ctx.kernel.SLACK_LEVELS[0].spare);
   }
 }
 
@@ -464,15 +468,15 @@ export const c9Slides: Slide[] = [
       const holdBtn = ctx.ui.hold({
         name: 'breath',
         label: words.c9_breath_hold,
-        durationMs: 4200,
+        durationMs: 8500,
         onProgress: (p) => {
           const step = Math.min(8, Math.floor(p * 8) + 1);
           if (!shown.has(step)) {
             shown.add(step);
             if (step <= 7) lit.add(step as FloorNum);
             drawBigBuilding(ctx, undefined, lit);
-            ctx.say.top(clauseIds[step - 1]!);
-            ctx.sfx.play('plink', 0.8 + step * 0.05);
+            ctx.say.topAppend(words[clauseIds[step - 1]!]);
+            ctx.sfx.play('plink', 0.8 + step * 0.04);
             if (step === 8) {
               // Arrow from top back to floor 1
               const arrow = sketch((seed, mult) =>
@@ -487,7 +491,10 @@ export const c9Slides: Slide[] = [
           const toast = svgEl('g', { transform: 'translate(400 72) scale(0.7)' }, propToast(ctx.rc, 7));
           ctx.stage.add('breath_toast', toast, 'fx');
           const score = ctx.store.scoreSummary();
-          ctx.say.top('c9_breath_bottom');
+          const finalLine = document.createElement('div');
+          finalLine.className = 'words-bottom';
+          finalLine.textContent = words.c9_breath_bottom;
+          ctx.say.topEl.appendChild(finalLine);
           ctx.say.bottom('c9_bets', { n: score.right, m: score.total });
 
           const row = ctx.ui.addRow();

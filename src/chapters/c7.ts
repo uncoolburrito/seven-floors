@@ -222,7 +222,10 @@ export const c7Slides: Slide[] = [
 
         peeps[tapped]?.setState('crossed');
         ctx.sfx.play('tap');
-        await ctx.wait(1800);
+        await ctx.wait(800);
+        if (ctx.signal.aborted) return;
+        peeps[tapped]?.react('shake');
+        await ctx.wait(1000);
         if (ctx.signal.aborted) return;
 
         bet.reveal();

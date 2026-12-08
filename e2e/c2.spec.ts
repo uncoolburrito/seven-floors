@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('chapter 2: people — malthus plate 4.0 to 1.0, levers 326', async ({ page }) => {
   await page.goto('/world/?slide=c2_meet&fast=1');
   await expect(page.getByTestId('bet-same')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('.words-top')).toContainText('FLOOR 2: PEOPLE.');
   await expect(page.getByTestId('plate-readout')).toContainText('4.0×');
 
   await page.getByTestId('bet-same').click();

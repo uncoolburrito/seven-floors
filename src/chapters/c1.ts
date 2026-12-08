@@ -152,8 +152,10 @@ export const c1Slides: Slide[] = [
         ],
         onChoose: async (opt) => {
           answered = true;
-          ctx.say.bottom(`c1_work_r_${opt}` as keyof typeof words);
-          await ctx.wait(400);
+          const reactEl = document.createElement('div');
+          reactEl.className = 'small-print';
+          reactEl.textContent = formatWord(`c1_work_r_${opt}` as keyof typeof words);
+          bet.el.after(reactEl);
           bet.reveal();
           ctx.say.bottom('c1_work_after');
           wastedEl.style.display = '';
@@ -270,8 +272,12 @@ export const c1Slides: Slide[] = [
           { id: '25m', labelId: 'c1_crank_o_25m' },
         ],
         onChoose: (opt) => {
-          ctx.say.bottom(`c1_crank_r_${opt}` as keyof typeof words);
+          const reactEl = document.createElement('div');
+          reactEl.className = 'small-print';
+          reactEl.textContent = formatWord(`c1_crank_r_${opt}` as keyof typeof words);
+          bet.el.after(reactEl);
           bet.reveal();
+          ctx.say.bottom('c1_crank_do');
           startCrankToy();
         },
       });
