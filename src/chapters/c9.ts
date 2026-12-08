@@ -2,7 +2,7 @@
 import { appPath, FLOOR_COLOURS, INK, LONG_READ_URL, PAPER, SOFT_INK, type FloorNum } from '../config';
 import { words, type WordId } from '../content/words.en';
 import { propField, propPond, propToast } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
 import { formatWord, renderWords } from '../engine/words';
 
@@ -32,6 +32,7 @@ function drawBigBuilding(
   ctx: Ctx,
   onSelectFloor?: (floor: FloorNum) => void,
   litFloors: Set<FloorNum> = new Set([1, 2, 3, 4, 5, 6, 7]),
+  testIdPrefix?: string,
 ): void {
   const g = svgEl('g');
   for (let f = 1; f <= 7; f++) {
@@ -60,8 +61,12 @@ function drawBigBuilding(
     }, { boil: ctx.signal.aborted ? false : true });
 
     if (onSelectFloor) {
-      box.style.cursor = 'pointer';
-      box.addEventListener('click', () => onSelectFloor(fl));
+      makeInteractive(box, {
+        ariaLabel: words[`hud_floor_${fl}` as WordId],
+        testId: testIdPrefix ? `${testIdPrefix}${fl}` : undefined,
+        onActivate: () => onSelectFloor(fl),
+        signal: ctx.signal,
+      });
     }
     g.appendChild(box);
   }
@@ -336,6 +341,15 @@ export const c9Slides: Slide[] = [
       const lit = new Set<FloorNum>();
       drawBigBuilding(ctx, undefined, lit);
 
+      const pad = svgEl('g', { transform: 'translate(650 320)' });
+      pad.appendChild(
+        sketch((seed, mult) => [
+          ctx.rc.rectangle(-58, -18, 116, 30, { seed, strokeWidth: 2.2 * mult, stroke: INK, fill: FLOOR_COLOURS[7], fillStyle: 'hachure', hachureGap: 4 }),
+          ctx.rc.rectangle(-38, -48, 76, 30, { seed, strokeWidth: 2.2 * mult, stroke: INK, fill: PAPER, fillStyle: 'solid' }),
+        ]),
+      );
+      ctx.stage.add('three_stamp_pad', pad, 'props');
+
       const box = document.createElement('div');
       box.className = 'controls-area';
       ctx.ui.add(box);
@@ -348,7 +362,7 @@ export const c9Slides: Slide[] = [
       ];
       let step = 0;
 
-      const stampBtn = ctx.ui.btn('ui_stamp', () => {
+      const doStamp = () => {
         if (step >= 3) return;
         ctx.sfx.play('stamp');
         groups[step]!.forEach((f) => lit.add(f));
@@ -359,10 +373,17 @@ export const c9Slides: Slide[] = [
         box.appendChild(line);
         step++;
         if (step === 3) {
-          stampBtn.el.remove();
+          disableInteractive(pad);
           ctx.ui.next('c9_three_btn');
         }
-      }, 'three-stamp');
+      };
+
+      makeInteractive(pad, {
+        ariaLabel: words.ui_stamp,
+        testId: 'three-stamp',
+        onActivate: doStamp,
+        signal: ctx.signal,
+      });
     },
   },
   {
@@ -374,7 +395,6 @@ export const c9Slides: Slide[] = [
       ctx.say.bottom('c9_big_do');
 
       const tapped = new Set<FloorNum>();
-      const row = ctx.ui.addRow();
 
       const onTap = (f: FloorNum) => {
         tapped.add(f);
@@ -386,12 +406,7 @@ export const c9Slides: Slide[] = [
         }
       };
 
-      drawBigBuilding(ctx, onTap);
-      for (let f = 1; f <= 7; f++) {
-        const fl = f as FloorNum;
-        const b = ctx.ui.btn(`hud_floor_${fl}` as WordId, () => onTap(fl), `big-f${fl}`);
-        row.appendChild(b.el);
-      }
+      drawBigBuilding(ctx, onTap, new Set([1, 2, 3, 4, 5, 6, 7]), 'big-f');
     },
   },
   {

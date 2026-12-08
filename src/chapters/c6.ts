@@ -4,7 +4,7 @@ import { words } from '../content/words.en';
 import { travelAlong } from '../draw/lines';
 import { createPeep, miniPeep, type PeepHandle } from '../draw/peep';
 import { propBoat, propFish, propGranary, propPond } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Slide } from '../engine/slideshow';
 import { formatWord } from '../engine/words';
 
@@ -17,7 +17,7 @@ export const c6Slides: Slide[] = [
       ctx.say.top('c6_raid_top');
       ctx.say.bottom('c6_raid_bottom');
 
-      const granary = svgEl('g', { transform: 'translate(280 315)', style: 'cursor:pointer' }, propGranary(ctx.rc, true));
+      const granary = svgEl('g', { transform: 'translate(280 315)' }, propGranary(ctx.rc, true));
       const bandit = createPeep(ctx.rc, { x: 540, y: 315, prop: 'bandit', onTap: () => bandit.react('hop') });
       const farmers: PeepHandle[] = [];
       for (let i = 0; i < 4; i++) {
@@ -32,7 +32,7 @@ export const c6Slides: Slide[] = [
       const runRaid = async () => {
         if (raided) return;
         raided = true;
-        raidBtn.el.remove();
+        disableInteractive(granary);
         const loot = ctx.kernel.rovingRaid();
         ctx.recordKernel('rovingRaid', loot);
         for (let i = 0; i < 6; i++) {
@@ -47,8 +47,12 @@ export const c6Slides: Slide[] = [
         ctx.ui.next('c6_raid_btn');
       };
 
-      granary.addEventListener('click', () => void runRaid());
-      const raidBtn = ctx.ui.btn('c6_raid_bottom', () => void runRaid(), 'raid-granary');
+      makeInteractive(granary, {
+        ariaLabel: words.c6_raid_bottom,
+        testId: 'raid-granary',
+        onActivate: () => void runRaid(),
+        signal: ctx.signal,
+      });
     },
   },
   {

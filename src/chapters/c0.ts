@@ -4,7 +4,7 @@ import { words } from '../content/words.en';
 import { drawLink } from '../draw/lines';
 import { createPeep, type PeepHandle } from '../draw/peep';
 import { propEmptyLot, propExplodedPart, propToaster, propToast } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
 import { easeOutCubic, isReducedMotion, tweenNumber } from '../engine/tween';
 
@@ -139,7 +139,7 @@ export const c0Slides: Slide[] = [
       ctx.say.top('c0_story_top');
       ctx.say.bottom('c0_story_bottom');
 
-      const toasterG = svgEl('g', { transform: 'translate(400 265)', style: 'cursor:pointer' });
+      const toasterG = svgEl('g', { transform: 'translate(400 265)' });
       toasterG.appendChild(propToaster(ctx.rc));
       ctx.stage.add('story_toaster', toasterG, 'props');
 
@@ -158,7 +158,7 @@ export const c0Slides: Slide[] = [
         if (taps < 3) return;
 
         ctx.sfx.play('crumble');
-        tapBtn.el.remove();
+        disableInteractive(toasterG);
         toasterG.remove();
         readout.style.display = '';
 
@@ -194,8 +194,12 @@ export const c0Slides: Slide[] = [
         ctx.ui.next('c0_story_btn');
       };
 
-      toasterG.addEventListener('click', () => void doTap());
-      const tapBtn = ctx.ui.btn('c0_story_bottom', () => void doTap(), 'story-tap');
+      makeInteractive(toasterG, {
+        ariaLabel: words.c0_story_bottom,
+        testId: 'story-toaster',
+        onActivate: () => void doTap(),
+        signal: ctx.signal,
+      });
     },
   },
   {
@@ -252,7 +256,7 @@ export const c0Slides: Slide[] = [
       dead.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
       ctx.stage.add('dead_corner', dead, 'props');
 
-      const lot = svgEl('g', { transform: 'translate(400 385)', style: 'cursor:pointer' });
+      const lot = svgEl('g', { transform: 'translate(400 385)' });
       lot.appendChild(propEmptyLot(ctx.rc));
       ctx.stage.add('empty_lot', lot, 'props');
 
@@ -260,7 +264,7 @@ export const c0Slides: Slide[] = [
       const sketchBuilding = async () => {
         if (tapped) return;
         tapped = true;
-        lotBtn.el.remove();
+        disableInteractive(lot);
         for (let f = 1; f <= 7; f++) {
           if (ctx.signal.aborted) return;
           const y = 385 - f * 38;
@@ -286,8 +290,12 @@ export const c0Slides: Slide[] = [
         ctx.ui.next('c0_q_btn');
       };
 
-      lot.addEventListener('click', () => void sketchBuilding());
-      const lotBtn = ctx.ui.btn('c0_q_do', () => void sketchBuilding(), 'tap-lot');
+      makeInteractive(lot, {
+        ariaLabel: words.c0_q_do,
+        testId: 'tap-lot',
+        onActivate: () => void sketchBuilding(),
+        signal: ctx.signal,
+      });
       void drawLink;
       void INK;
     },

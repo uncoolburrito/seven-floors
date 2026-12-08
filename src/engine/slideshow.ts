@@ -5,7 +5,7 @@ import { ariaLabels } from '../content/aria.en';
 import { words, type WordId } from '../content/words.en';
 import * as K from '../sim/kernel';
 import { propFloorBlock } from '../draw/props';
-import { svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, svgEl } from '../draw/sketch';
 import { createBet, type BetConfig, type BetHandle } from '../ui/bet';
 import { createSketchButton } from '../ui/button';
 import { createDial, type DialHandle, type DialOptions } from '../ui/dial';
@@ -16,7 +16,7 @@ import { sfx } from './sfx';
 import { Stage } from './stage';
 import { store } from './store';
 import { getFlags, tween, wait } from './tween';
-import { formatWhole, setCastTapHandler, setWordContent, type WordVars } from './words';
+import { formatWhole, formatWord, setCastTapHandler, setWordContent, type WordVars } from './words';
 
 export interface Slide {
   id: string;
@@ -283,7 +283,7 @@ export class Slideshow {
         },
         btn(id: WordId, onClick: () => void, testId?: string) {
           const b = createSketchButton({
-            label: words[id],
+            label: formatWord(id),
             testId,
             onClick,
           });
@@ -321,8 +321,8 @@ export class Slideshow {
         },
         async placeFloor(floor: FloorNum, btnId: WordId) {
           const titleKey = (`hud_floor_${floor}`) as WordId;
-          const g = svgEl('g', { transform: 'translate(400 420)', style: 'cursor:pointer' });
-          g.appendChild(propFloorBlock(self.stage.rc, floor, words[titleKey]));
+          const g = svgEl('g', { transform: 'translate(400 420)' });
+          g.appendChild(propFloorBlock(self.stage.rc, floor, `${words[titleKey]} ↓`));
           self.stage.add(`place_floor_${floor}`, g, 'fx');
           ctx.say.bottom('ui_place_floor');
 
@@ -331,20 +331,19 @@ export class Slideshow {
             const finish = () => {
               if (settled) return;
               settled = true;
+              disableInteractive(g);
               self.stage.remove(`place_floor_${floor}`);
-              placeBtn.el.remove();
               store.placeFloor(floor);
               sfx.play('thud');
               ctx.ui.next(btnId);
               resolve();
             };
 
-            const placeBtn = createSketchButton({
-              label: `${words[titleKey]} ↓`,
+            makeInteractive(g, {
+              ariaLabel: `${words[titleKey]} — ${words.ui_place_floor}`,
               testId: 'place-floor',
-              onClick: finish,
+              onActivate: finish,
             });
-            self.controlsEl.appendChild(placeBtn.el);
 
             let dragging = false;
             let startY = 0;

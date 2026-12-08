@@ -3,7 +3,7 @@ import { FLOOR_COLOURS, INK, PAPER, SOFT_INK } from '../config';
 import { words } from '../content/words.en';
 import { createPeep, type PeepHandle } from '../draw/peep';
 import { propBank, propBanknote, propClock, propField, propPin, propSack, propToast } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Slide } from '../engine/slideshow';
 import { formatWord } from '../engine/words';
 import { createCardSort } from '../ui/cardSort';
@@ -18,7 +18,7 @@ export const c7Slides: Slide[] = [
       ctx.say.bottom('c7_clock_bottom');
 
       const clock = propClock(ctx.rc);
-      const clockWrap = svgEl('g', { transform: 'translate(260 250)', style: 'cursor:pointer' }, clock.g);
+      const clockWrap = svgEl('g', { transform: 'translate(260 250)' }, clock.g);
       clock.hand.setAttribute('transform', 'rotate(-25)');
       const noteG = svgEl('g', { transform: 'translate(540 250)' }, propBanknote(ctx.rc, true));
       ctx.stage.add('clock', clockWrap, 'props');
@@ -28,7 +28,7 @@ export const c7Slides: Slide[] = [
       const crossMidnight = () => {
         if (crossed) return;
         crossed = true;
-        btn.el.remove();
+        disableInteractive(clockWrap);
         clock.hand.setAttribute('transform', 'rotate(20)');
         noteG.textContent = '';
         noteG.appendChild(propBanknote(ctx.rc, false));
@@ -37,8 +37,28 @@ export const c7Slides: Slide[] = [
         ctx.ui.next('c7_clock_btn');
       };
 
-      clockWrap.addEventListener('click', crossMidnight);
-      const btn = ctx.ui.btn('c7_clock_bottom', crossMidnight, 'clock-cross');
+      let draggingClock = false;
+      clockWrap.addEventListener('pointerdown', () => {
+        if (!crossed) draggingClock = true;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!draggingClock || crossed) return;
+        const pt = ctx.stage.toStageCoords(e.clientX, e.clientY);
+        const deg = (Math.atan2(pt.x - 260, -(pt.y - 250)) * 180) / Math.PI;
+        clock.hand.setAttribute('transform', `rotate(${deg.toFixed(0)})`);
+        if (deg >= 5 && deg < 120) {
+          draggingClock = false;
+          crossMidnight();
+        }
+      }, { signal: ctx.signal });
+      window.addEventListener('pointerup', () => { draggingClock = false; }, { signal: ctx.signal });
+
+      makeInteractive(clockWrap, {
+        ariaLabel: words.c7_clock_bottom,
+        testId: 'clock-cross',
+        onActivate: crossMidnight,
+        signal: ctx.signal,
+      });
     },
   },
   {

@@ -4,7 +4,7 @@ import { words, type WordId } from '../content/words.en';
 import { drawLink, travelAlong } from '../draw/lines';
 import { createPeep, type PeepHandle } from '../draw/peep';
 import { propPin, propToaster } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
 import { formatWord } from '../engine/words';
 
@@ -46,8 +46,15 @@ function drawBenchRow(ctx: Ctx, count: number, onTapPeep?: (idx: number) => void
         y: 288,
         scale: 0.78,
         prop: i === 0 ? 'pinmaker' : null,
-        onTap: onTapPeep ? () => onTapPeep(i) : undefined,
       });
+      if (onTapPeep) {
+        makeInteractive(h.g, {
+          ariaLabel: `${words.c4_break_pick} (${i + 1})`,
+          testId: `c4-worker-${i}`,
+          onActivate: () => onTapPeep(i),
+          signal: ctx.signal,
+        });
+      }
       ctx.stage.addPeep(`c4_worker_${i}`, h, i === 0 ? 'pinmaker' : undefined);
       peeps.push(h);
     }
@@ -245,7 +252,6 @@ export const c4Slides: Slide[] = [
       const sendHome = (idx: number) => {
         if (broken) return;
         broken = true;
-        pickBtn.remove();
         pickFallback.el.remove();
         ctx.sfx.play('sad');
         const p = ctx.stage.getPeep(`c4_worker_${idx}`);
@@ -261,7 +267,6 @@ export const c4Slides: Slide[] = [
 
       drawBenchRow(ctx, 10, (idx) => sendHome(idx));
       const pickFallback = ctx.ui.btn('c4_break_pick', () => sendHome(4), 'send-home');
-      const pickBtn = ctx.ui.pickForMe(() => sendHome(4));
     },
   },
   {

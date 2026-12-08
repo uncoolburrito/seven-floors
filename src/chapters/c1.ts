@@ -3,7 +3,7 @@ import { FLOOR_COLOURS, INK, PAPER } from '../config';
 import { words } from '../content/words.en';
 import { createPeep } from '../draw/peep';
 import { propCrank, propField, propSack, propSpoon, propToaster, propValve, propWorks } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
 import { formatWord, renderWords } from '../engine/words';
 
@@ -50,7 +50,7 @@ function ensureFieldScene(ctx: Ctx, limit: number, sacks: number, withWorks = fa
     ctx.stage.addPeep('farmer', farmer, 'farmer');
   }
   if (!ctx.stage.get('field')) {
-    const field = svgEl('g', { transform: 'translate(220 265)', style: 'cursor:pointer' });
+    const field = svgEl('g', { transform: 'translate(220 265)' });
     field.appendChild(propField(ctx.rc, 250, 105));
     ctx.stage.add('field', field, 'props');
   }
@@ -100,7 +100,7 @@ export const c1Slides: Slide[] = [
           stacksG.appendChild(sack);
           ctx.stage.getPeep('farmer')?.react('hop');
           if (s === baseLim) {
-            tapBtn.el.remove();
+            disableInteractive(fieldEl);
             ctx.say.bottom('c1_field_limit');
             ctx.next();
           }
@@ -109,8 +109,13 @@ export const c1Slides: Slide[] = [
         }
       };
 
-      ctx.stage.get('field')?.addEventListener('click', doHarvest);
-      const tapBtn = ctx.ui.btn('c1_field_bottom', doHarvest, 'harvest-tap');
+      const fieldEl = ctx.stage.get('field') as SVGElement;
+      makeInteractive(fieldEl, {
+        ariaLabel: formatWord('c1_field_bottom'),
+        testId: 'wheat-field',
+        onActivate: doHarvest,
+        signal: ctx.signal,
+      });
     },
   },
   {
@@ -134,7 +139,8 @@ export const c1Slides: Slide[] = [
         ctx.stage.getPeep('farmer')?.react('shake');
         wastedEl.textContent = formatWord('c1_work_wasted', { n: wasted });
       };
-      ctx.stage.get('field')?.addEventListener('click', handleFieldTap);
+      const fieldEl = ctx.stage.get('field') as SVGElement;
+      disableInteractive(fieldEl);
 
       const bet = ctx.ui.bet({
         betId: 'c1_work',
@@ -152,7 +158,12 @@ export const c1Slides: Slide[] = [
           ctx.say.bottom('c1_work_after');
           wastedEl.style.display = '';
           wastedEl.textContent = formatWord('c1_work_wasted', { n: wasted });
-          ctx.ui.btn('c1_field_bottom', handleFieldTap, 'wasted-tap');
+          makeInteractive(fieldEl, {
+            ariaLabel: formatWord('c1_field_bottom'),
+            testId: 'wheat-field',
+            onActivate: handleFieldTap,
+            signal: ctx.signal,
+          });
           ctx.ui.next('c1_work_btn');
         },
       });
@@ -389,15 +400,18 @@ export const c1Slides: Slide[] = [
         linesList.appendChild(line);
 
         if (count === 3) {
-          stampBtn.el.remove();
+          disableInteractive(pad);
           ctx.say.top('c1_wrap_bottom');
           await ctx.ui.placeFloor(1, 'c1_wrap_btn');
         }
       };
 
-      const stampBtn = ctx.ui.btn('ui_stamp', () => void stampNext(), 'stamp-btn');
-      pad.style.cursor = 'pointer';
-      pad.addEventListener('click', () => void stampNext());
+      makeInteractive(pad, {
+        ariaLabel: words.ui_stamp,
+        testId: 'stamp-pad',
+        onActivate: () => void stampNext(),
+        signal: ctx.signal,
+      });
     },
   },
 ];

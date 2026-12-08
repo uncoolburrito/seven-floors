@@ -171,3 +171,48 @@ export function clearBoils(): void {
     boilTimer = null;
   }
 }
+
+export interface InteractiveStageOptions {
+  ariaLabel: string;
+  testId?: string;
+  onActivate: () => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Makes an SVG stage prop directly clickable, keyboard-focusable (Tab + Enter/Space),
+ * and visually reactive on hover/focus without disturbing parent translate() transforms.
+ */
+export function makeInteractive(el: SVGElement, opts: InteractiveStageOptions): SVGElement {
+  el.classList.add('stage-interactive');
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', opts.ariaLabel);
+  if (opts.testId) el.setAttribute('data-testid', opts.testId);
+
+  if (!el.querySelector(':scope > .stage-interactive-inner')) {
+    const inner = svgEl('g', { class: 'stage-interactive-inner' });
+    while (el.firstChild) inner.appendChild(el.firstChild);
+    el.appendChild(inner);
+  }
+
+  el.addEventListener('click', opts.onActivate, { signal: opts.signal });
+  el.addEventListener(
+    'keydown',
+    (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        opts.onActivate();
+      }
+    },
+    { signal: opts.signal },
+  );
+  return el;
+}
+
+export function disableInteractive(el: SVGElement | undefined): void {
+  if (!el) return;
+  el.classList.remove('stage-interactive');
+  el.removeAttribute('tabindex');
+  el.removeAttribute('role');
+}

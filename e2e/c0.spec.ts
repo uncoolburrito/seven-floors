@@ -11,8 +11,8 @@ test('chapter 0: title to empty lot plus notes & sketchbook', async ({ page }) =
   expect(notes.ok()).toBe(true);
 
   await page.getByTestId('next').click();
-  await expect(page.getByTestId('story-tap')).toBeVisible();
-  for (let i = 0; i < 3; i++) await page.getByTestId('story-tap').click();
+  await expect(page.getByTestId('story-toaster')).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByTestId('story-toaster').click();
   await expect(page.getByTestId('next')).toBeVisible();
   await page.getByTestId('next').click();
 

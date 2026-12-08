@@ -4,11 +4,11 @@ test('chapter 1: stuff — field, valve 40..10, crank, floor placement', async (
   await page.goto('/world/?slide=c1_field&fast=1');
   await expect(page.getByTestId('field-count')).toHaveText('0 of 10 sacks');
 
-  for (let i = 0; i < 10; i++) await page.getByTestId('harvest-tap').click();
+  for (let i = 0; i < 10; i++) await page.getByTestId('wheat-field').click();
   await expect(page.getByTestId('bet-none')).toBeVisible();
   await page.getByTestId('bet-none').click();
   await expect(page.getByTestId('wasted-taps')).toContainText('wasted taps: 0');
-  await page.getByTestId('wasted-tap').click();
+  await page.getByTestId('wheat-field').click();
   await expect(page.getByTestId('wasted-taps')).toContainText('wasted taps: 1');
   await page.getByTestId('next').click();
 
@@ -34,7 +34,7 @@ test('chapter 1: stuff — field, valve 40..10, crank, floor placement', async (
   await page.getByTestId('burn-diesel').click();
   await page.getByTestId('next').click();
 
-  for (let i = 0; i < 3; i++) await page.getByTestId('stamp-btn').click();
+  for (let i = 0; i < 3; i++) await page.getByTestId('stamp-pad').click();
   await page.getByTestId('place-floor').click();
   await expect(page.getByTestId('toast-meter')).toHaveText('toast: 1 of 7 floors');
   await expect(page.getByTestId('next')).toBeVisible();

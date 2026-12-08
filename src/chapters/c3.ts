@@ -4,7 +4,7 @@ import { words } from '../content/words.en';
 import { drawLink, travelAlong } from '../draw/lines';
 import { createPeep, type PeepHandle } from '../draw/peep';
 import { propFern, propHoe, propLightbulb, propSack, propToaster } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Slide } from '../engine/slideshow';
 import { formatWord } from '../engine/words';
 import { createHoldChart } from '../ui/chart';
@@ -189,7 +189,7 @@ export const c3Slides: Slide[] = [
         ringPeeps.push(h);
       }
 
-      const hoeG = svgEl('g', { transform: `translate(${pts[0]!.x + 34} ${pts[0]!.y - 16}) scale(0.75)`, style: 'cursor:grab' }, propHoe(ctx.rc));
+      const hoeG = svgEl('g', { transform: `translate(${pts[0]!.x + 34} ${pts[0]!.y - 16}) scale(0.75)` }, propHoe(ctx.rc));
       ctx.stage.add('hoe', hoeG, 'fx');
 
       let spreadBtnShown = false;
@@ -198,7 +198,7 @@ export const c3Slides: Slide[] = [
       const handHoeTo = (targetIdx: number) => {
         if (phase !== 'hoe') return;
         phase = 'copy';
-        hoeBtn.el.remove();
+        disableInteractive(hoeG);
         const dest = pts[targetIdx]!;
         hoeG.setAttribute('transform', `translate(${dest.x + 28} ${dest.y - 16}) scale(0.75)`);
         ringPeeps[0]?.setState('sad');
@@ -214,21 +214,28 @@ export const c3Slides: Slide[] = [
       };
 
       let dragging = false;
-      hoeG.addEventListener('pointerdown', () => { if (phase === 'hoe') dragging = true; });
+      let didDrag = false;
+      hoeG.addEventListener('pointerdown', () => { if (phase === 'hoe') { dragging = true; didDrag = false; } });
       window.addEventListener('pointermove', (e) => {
         if (!dragging || phase !== 'hoe') return;
         const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
+        if (Math.hypot(p.x - pts[0]!.x, p.y - pts[0]!.y) > 25) didDrag = true;
         hoeG.setAttribute('transform', `translate(${p.x} ${p.y}) scale(0.75)`);
       }, { signal: ctx.signal });
       window.addEventListener('pointerup', (e) => {
         if (!dragging || phase !== 'hoe') return;
         dragging = false;
         const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
-        if (Math.hypot(p.x - pts[0]!.x, p.y - pts[0]!.y) > 45) handHoeTo(1);
+        if (!didDrag || Math.hypot(p.x - pts[0]!.x, p.y - pts[0]!.y) > 45) handHoeTo(1);
         else hoeG.setAttribute('transform', `translate(${pts[0]!.x + 34} ${pts[0]!.y - 16}) scale(0.75)`);
       }, { signal: ctx.signal });
 
-      const hoeBtn = ctx.ui.btn('c3_copy_bottom', () => handHoeTo(1), 'hand-hoe');
+      makeInteractive(hoeG, {
+        ariaLabel: words.c3_copy_bottom,
+        testId: 'hand-hoe',
+        onActivate: () => handHoeTo(1),
+        signal: ctx.signal,
+      });
     },
   },
   {

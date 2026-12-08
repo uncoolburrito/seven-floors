@@ -4,7 +4,7 @@ import { words, type WordId } from '../content/words.en';
 import { drawLink, travelAlong } from '../draw/lines';
 import { createPeep, miniPeep, type PeepHandle } from '../draw/peep';
 import { propBank, propCoin, propSack, propSlip, propToaster, propWorks } from '../draw/props';
-import { sketch, svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Slide } from '../engine/slideshow';
 import { formatWord } from '../engine/words';
 
@@ -277,41 +277,60 @@ export const c5Slides: Slide[] = [
       ctx.stage.clear();
       ctx.say.top('c5_bank_top');
 
-      const trader = createPeep(ctx.rc, { x: 280, y: 245, prop: 'trader', onTap: () => trader.react('hop') });
-      const bank = svgEl('g', { transform: 'translate(280 265)', style: 'cursor:pointer' }, propBank(ctx.rc, false));
+      const trader = createPeep(ctx.rc, { x: 180, y: 265, prop: 'trader', onTap: () => trader.react('hop') });
+      const bank = svgEl('g', { transform: 'translate(310 265)' }, propBank(ctx.rc, false));
       const works = svgEl('g', { transform: 'translate(610 265)' }, propWorks(ctx.rc, 'toast', true));
       ctx.stage.addPeep('trader', trader, 'trader');
       ctx.stage.add('c5_bank', bank, 'props');
       ctx.stage.add('c5_works', works, 'props');
 
-      const coinsG = svgEl('g');
+      const depositorsG = svgEl('g');
       for (let i = 0; i < 20; i++) {
         const px = 90 + (i % 10) * 38;
         const py = 360 + Math.floor(i / 10) * 55;
         const p = createPeep(ctx.rc, { x: px, y: py, scale: 0.55, boil: false });
-        ctx.stage.addPeep(`depositor_${i}`, p);
+        depositorsG.appendChild(p.g);
       }
-      ctx.stage.add('vault_coins', coinsG, 'fx');
+      ctx.stage.add('c5_depositors', depositorsG, 'peeps');
 
-      const depBtn = ctx.ui.btn('c5_bank_top', async () => {
-        depBtn.el.remove();
+      let step: 'deposit' | 'lend' | 'done' = 'deposit';
+      const doLend = async () => {
+        if (step !== 'lend') return;
+        step = 'done';
+        disableInteractive(bank);
+        for (let i = 0; i < 6; i++) {
+          await travelAlong(ctx.stage.fxLayer, ctx.rc, 310, 235, 610, 235, 'coin', 140, ctx.signal);
+          ctx.sfx.play('pop');
+        }
+        works.textContent = '';
+        works.appendChild(propWorks(ctx.rc, 'toast', false));
+        ctx.say.bottom('c5_bank_bottom');
+        ctx.ui.next('c5_bank_btn');
+      };
+
+      const doDeposit = async () => {
+        if (step !== 'deposit') return;
+        step = 'lend';
+        disableInteractive(depositorsG);
         for (let i = 0; i < 5; i++) {
-          await travelAlong(ctx.stage.fxLayer, ctx.rc, 120 + i * 50, 355, 280, 235, 'coin', 140, ctx.signal);
+          await travelAlong(ctx.stage.fxLayer, ctx.rc, 120 + i * 50, 355, 310, 235, 'coin', 140, ctx.signal);
           ctx.sfx.play('coin');
         }
         ctx.say.top('c5_bank_lend');
-        const lendBtn = ctx.ui.btn('c5_bank_lend', async () => {
-          lendBtn.el.remove();
-          for (let i = 0; i < 6; i++) {
-            await travelAlong(ctx.stage.fxLayer, ctx.rc, 280, 235, 610, 235, 'coin', 140, ctx.signal);
-            ctx.sfx.play('pop');
-          }
-          works.textContent = '';
-          works.appendChild(propWorks(ctx.rc, 'toast', false));
-          ctx.say.bottom('c5_bank_bottom');
-          ctx.ui.next('c5_bank_btn');
-        }, 'lend-vault');
-      }, 'deposit-all');
+        makeInteractive(bank, {
+          ariaLabel: words.c5_bank_lend,
+          testId: 'lend-vault',
+          onActivate: () => void doLend(),
+          signal: ctx.signal,
+        });
+      };
+
+      makeInteractive(depositorsG, {
+        ariaLabel: formatWord('c5_bank_top'),
+        testId: 'deposit-all',
+        onActivate: () => void doDeposit(),
+        signal: ctx.signal,
+      });
     },
   },
   {

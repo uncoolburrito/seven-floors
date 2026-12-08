@@ -176,6 +176,35 @@ html, body {
   overflow: visible;
 }
 
+.stage-interactive {
+  cursor: pointer;
+  outline: none;
+  pointer-events: bounding-box;
+}
+
+.stage-interactive > .stage-interactive-inner {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 140ms ease-out;
+}
+
+.stage-interactive:hover > .stage-interactive-inner {
+  transform: scale(1.04) rotate(-1.2deg);
+}
+
+.stage-interactive:active > .stage-interactive-inner {
+  transform: scale(0.96);
+}
+
+.stage-interactive:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 6px;
+}
+
+.stage-interactive:focus-visible > .stage-interactive-inner {
+  transform: scale(1.04);
+}
+
 .controls-area {
   display: flex;
   flex-direction: column;
