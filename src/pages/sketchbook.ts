@@ -29,7 +29,7 @@ function makeSvgSection(titleText: string, w = 780, h = 220): { card: HTMLElemen
 
 if (root) {
   const page = document.createElement('main');
-  page.className = 'app-shell';
+  page.className = 'app-shell sketchbook-shell';
 
   const nav = document.createElement('div');
   nav.className = 'top-bar';
@@ -57,34 +57,37 @@ if (root) {
   page.append(nav, heading);
 
   // 1. Peep states
-  const statesSec = makeSvgSection('Peep in every state (tap any peep)', 780, 120);
+  const statesSec = makeSvgSection('Peep in every state (tap any peep)', 780, 175);
   const rc1 = rough.svg(statesSec.svg);
   const states: PeepState[] = ['idle', 'acting', 'happy', 'sad', 'hungry', 'gone', 'lit', 'crossed'];
   states.forEach((st, i) => {
     const p = createPeep(rc1, {
       x: 55 + i * 95,
-      y: 88,
+      y: 130,
+      scale: 1.45,
       state: st,
       onTap: () => p.react('hop'),
     });
-    const lbl = svgEl('text', { x: 55 + i * 95, y: 112, 'text-anchor': 'middle', 'font-size': 13 });
+    const lbl = svgEl('text', { x: 55 + i * 95, y: 162, 'text-anchor': 'middle', 'font-size': 18 });
     lbl.textContent = st;
     statesSec.svg.append(p.g, lbl);
   });
   page.appendChild(statesSec.card);
 
   // 2. All seven cast members
-  const castSec = makeSvgSection('Cast (tap to hop)', 780, 140);
+  const castSec = makeSvgSection('Cast (tap to hop)', 780, 200);
   const rc2 = rough.svg(castSec.svg);
   const castKeys: CastKey[] = ['farmer', 'midwife', 'tinkerer', 'pinmaker', 'trader', 'bandit', 'sheriff', 'storyteller'];
   castKeys.forEach((ck, i) => {
+    const isBig = ck === 'bandit' || ck === 'sheriff';
     const p = createPeep(rc2, {
       x: 55 + i * 95,
-      y: 105,
+      y: 150,
+      scale: isBig ? 1.85 : 1.4,
       prop: ck,
       onTap: () => p.react('hop'),
     });
-    const lbl = svgEl('text', { x: 55 + i * 95, y: 132, 'text-anchor': 'middle', 'font-size': 13 });
+    const lbl = svgEl('text', { x: 55 + i * 95, y: 185, 'text-anchor': 'middle', 'font-size': 18 });
     lbl.textContent = ck;
     castSec.svg.append(p.g, lbl);
   });
@@ -124,33 +127,33 @@ if (root) {
   page.appendChild(lineSec.card);
 
   // 5. All props
-  const propSec = makeSvgSection('Props gallery', 780, 440);
+  const propSec = makeSvgSection('Props gallery', 780, 500);
   const rc5 = rough.svg(propSec.svg);
   const propsToShow: Array<[string, Element, number, number]> = [
     ['field', P.propField(rc5, 110, 50), 20, 25],
     ['sack', P.propSack(rc5), 175, 65],
-    ['works', P.propWorks(rc5, 'gas'), 285, 95],
-    ['valve', P.propValve(rc5).g, 430, 55],
-    ['crank', P.propCrank(rc5).g, 540, 60],
-    ['toaster', P.propToaster(rc5), 670, 80],
-    ['melted', P.propToaster(rc5, { melted: true, glow: true }), 60, 175],
-    ['plate', P.propPlate(rc5), 185, 165],
-    ['lever', P.propLever(rc5, 'births', true, FLOOR_COLOURS[2]), 295, 165],
-    ['bulb', P.propLightbulb(rc5, true), 380, 180],
-    ['hoe', P.propHoe(rc5), 455, 170],
-    ['pin', P.propPin(rc5), 545, 170],
-    ['coin', P.propCoin(rc5), 625, 170],
-    ['slip', P.propSlip(rc5), 700, 170],
-    ['bank', P.propBank(rc5), 85, 295],
-    ['granary', P.propGranary(rc5), 210, 295],
-    ['pond', P.propPond(rc5, true), 415, 275],
-    ['boat', P.propBoat(rc5), 610, 285],
-    ['fish', P.propFish(rc5), 680, 285],
-    ['clock', P.propClock(rc5).g, 90, 385],
-    ['note', P.propBanknote(rc5), 245, 390],
-    ['toast', P.propToast(rc5, 5), 375, 390],
-    ['lot', P.propEmptyLot(rc5), 575, 395],
-    ['fern', P.propFern(rc5), 725, 410],
+    ['works', P.propWorks(rc5, 'gas'), 285, 105],
+    ['valve', P.propValve(rc5).g, 455, 55],
+    ['crank', P.propCrank(rc5).g, 565, 60],
+    ['toaster', P.propToaster(rc5), 695, 80],
+    ['melted', P.propToaster(rc5, { melted: true, glow: true }), 65, 185],
+    ['plate', P.propPlate(rc5), 185, 175],
+    ['lever', P.propLever(rc5, 'births', true, FLOOR_COLOURS[2]), 295, 175],
+    ['bulb', P.propLightbulb(rc5, true), 390, 190],
+    ['hoe', P.propHoe(rc5), 465, 180],
+    ['pin', P.propPin(rc5), 555, 180],
+    ['coin', P.propCoin(rc5), 635, 180],
+    ['slip', P.propSlip(rc5), 710, 180],
+    ['bank', P.propBank(rc5), 85, 325],
+    ['granary', P.propGranary(rc5), 210, 325],
+    ['pond', P.propPond(rc5, true), 455, 315],
+    ['boat', P.propBoat(rc5), 655, 305],
+    ['fish', P.propFish(rc5), 725, 305],
+    ['clock', P.propClock(rc5).g, 95, 435],
+    ['note', P.propBanknote(rc5), 285, 440],
+    ['toast', P.propToast(rc5, 5), 435, 440],
+    ['lot', P.propEmptyLot(rc5), 625, 445],
+    ['fern', P.propFern(rc5), 745, 465],
   ];
   for (const [, el, px, py] of propsToShow) {
     const g = svgEl('g', { transform: `translate(${px} ${py})` });

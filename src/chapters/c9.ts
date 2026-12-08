@@ -1,7 +1,8 @@
 /** Chapter 9: Which floor is it on?, Sandbox (10 toys reused), Three lines, Biggest one, Quiet, One breath. */
 import { appPath, FLOOR_COLOURS, INK, LONG_READ_URL, PAPER, SOFT_INK, type FloorNum } from '../config';
 import { words, type WordId } from '../content/words.en';
-import { propField, propPond, propToast } from '../draw/props';
+import { createPeep } from '../draw/peep';
+import { propBank, propField, propGranary, propLever, propPin, propPond, propToast, propWorks } from '../draw/props';
 import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
 import { formatWord, renderWords } from '../engine/words';
@@ -50,9 +51,9 @@ function drawBigBuilding(
       });
       const lbl = svgEl('text', {
         x: 400,
-        y: y + 27,
+        y: y + 29,
         'text-anchor': 'middle',
-        'font-size': 16,
+        'font-size': 22,
         'font-weight': 700,
         fill: INK,
       });
@@ -83,8 +84,9 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
   void backBtn;
 
   if (toyKey === 'c9_sandbox_field') {
-    const f = svgEl('g', { transform: 'translate(290 210)' }, propField(ctx.rc));
-    ctx.stage.add('sb_field', f, 'props');
+    ctx.stage.add('sb_field', svgEl('g', { transform: 'translate(180 215)' }, propField(ctx.rc, 240, 110)), 'props');
+    ctx.stage.add('sb_works', svgEl('g', { transform: 'translate(540 315)' }, propWorks(ctx.rc, 'gas')), 'props');
+    ctx.stage.addPeep('sb_farmer', createPeep(ctx.rc, { x: 105, y: 335, prop: 'farmer' }));
     const out = ctx.ui.readout('', 'sb-out');
     let gas = 1;
     let fert = true;
@@ -101,6 +103,9 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     });
     sync();
   } else if (toyKey === 'c9_sandbox_levers') {
+    ctx.stage.add('sb_bl', svgEl('g', { transform: 'translate(180 260)' }, propLever(ctx.rc, words.c2_levers_label_births, true, FLOOR_COLOURS[2])), 'props');
+    ctx.stage.add('sb_dl', svgEl('g', { transform: 'translate(620 260)' }, propLever(ctx.rc, words.c2_levers_label_deaths, false, FLOOR_COLOURS[4])), 'props');
+    ctx.stage.addPeep('sb_mw', createPeep(ctx.rc, { x: 400, y: 295, prop: 'midwife' }));
     const out = ctx.ui.readout('', 'sb-out');
     let pop = 40;
     let bHigh = true;
@@ -109,8 +114,8 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
       pop = ctx.kernel.transitionStep(pop, bHigh ? 'high' : 'low', dHigh ? 'high' : 'low');
       out.textContent = formatWord('c2_levers_growing', { pop: Math.round(pop) });
     };
-    ctx.ui.toggle({ name: 'sb-b', label: `${words.c2_levers_label_births} (low)`, checked: false, floor: 2, onChange: (v) => { bHigh = !v; } });
-    ctx.ui.toggle({ name: 'sb-d', label: `${words.c2_levers_label_deaths} (low)`, checked: true, floor: 2, onChange: (v) => { dHigh = !v; } });
+    ctx.ui.toggle({ name: 'sb-b', label: words.c2_levers_label_births, checked: false, floor: 2, onChange: (v) => { bHigh = !v; } });
+    ctx.ui.toggle({ name: 'sb-d', label: words.c2_levers_label_deaths, checked: true, floor: 2, onChange: (v) => { dHigh = !v; } });
     ctx.ui.btn('c6_sheriff_run', step, 'sb-step');
     step();
   } else if (toyKey === 'c9_sandbox_recipes') {
@@ -118,6 +123,12 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     const sync = (c: number) => {
       const res = ctx.kernel.knowledgeRun({ connectivity: c });
       out.textContent = formatWord('c3_loss_readout', { n: res.alive[res.alive.length - 1]! });
+      const g = svgEl('g');
+      for (let i = 0; i < 30; i++) {
+        const a = (i / 30) * Math.PI * 2;
+        g.appendChild(createPeep(ctx.rc, { x: 400 + Math.cos(a) * 200, y: 250 + Math.sin(a) * 145, scale: 0.65, boil: false, state: res.knows[i]?.some(Boolean) ? 'lit' : 'idle' }).g);
+      }
+      ctx.stage.add('sb_ring', g, 'peeps');
     };
     ctx.ui.dial({
       name: 'sb-lines',
@@ -133,8 +144,14 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     let present = 10;
     const sync = () => {
       out.textContent = formatWord('c4_split_count', { n: ctx.formatWhole(ctx.kernel.pinsPerDay(present, split)) });
+      const g = svgEl('g');
+      for (let i = 0; i < present; i++) {
+        g.appendChild(createPeep(ctx.rc, { x: 95 + i * 68, y: 290, scale: 1.0, prop: i === 0 ? 'pinmaker' : null, boil: false }).g);
+      }
+      ctx.stage.add('sb_pins', g, 'peeps');
+      ctx.stage.add('sb_pin_icon', svgEl('g', { transform: 'translate(400 140) scale(1.5)' }, propPin(ctx.rc, 18)), 'props');
     };
-    ctx.ui.toggle({ name: 'sb-split', label: words.c4_split_btn, checked: true, floor: 4, onChange: (v) => { split = v; sync(); } });
+    ctx.ui.toggle({ name: 'sb-split', label: words.c4_alone_btn, checked: true, floor: 4, onChange: (v) => { split = v; sync(); } });
     ctx.ui.dial({
       name: 'sb-ppl',
       labelText: words.c4_market_top,
@@ -149,7 +166,16 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     let sheriff = false;
     let town = 30;
     const sync = () => {
-      out.textContent = formatWord('c5_town_bars', { a: Math.round(ctx.kernel.cheatHaul(town, sheriff)), b: ctx.kernel.honestHaul() });
+      const c = Math.round(ctx.kernel.cheatHaul(town, sheriff));
+      const h = ctx.kernel.honestHaul();
+      out.textContent = formatWord('c5_town_bars', { a: c, b: h });
+      const g = svgEl('g', { transform: 'translate(320 350)' }, sketch((seed, mult) => [
+        ctx.rc.rectangle(0, -Math.max(10, Math.abs(c) * 8), 70, Math.max(10, Math.abs(c) * 8), { seed, stroke: INK, strokeWidth: 2 * mult, fill: FLOOR_COLOURS[6], fillStyle: 'hachure', hachureGap: 4 }),
+        ctx.rc.rectangle(110, -h * 8, 70, h * 8, { seed: seed + 1, stroke: INK, strokeWidth: 2 * mult, fill: FLOOR_COLOURS[5], fillStyle: 'hachure', hachureGap: 4 }),
+      ]));
+      ctx.stage.add('sb_town_bars', g, 'props');
+      if (sheriff) ctx.stage.addPeep('sb_sh', createPeep(ctx.rc, { x: 165, y: 310, prop: 'sheriff' }));
+      else ctx.stage.remove('sb_sh');
     };
     ctx.ui.toggle({ name: 'sb-sher', label: words.cast_sheriff, floor: 6, onChange: (v) => { sheriff = v; sync(); } });
     ctx.ui.dial({
@@ -167,13 +193,15 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     let vault = 2;
     const sync = () => {
       const r = ctx.kernel.bankRun({ playerJoins: false, vault, lender, insurance: ins });
-      out.textContent = `${r.paid.length} paid · failed=${String(r.failed)}`;
+      ctx.stage.add('sb_bank', svgEl('g', { transform: 'translate(320 275) scale(1.25)' }, propBank(ctx.rc, r.failed)), 'props');
+      ctx.stage.addPeep('sb_trader', createPeep(ctx.rc, { x: 170, y: 275, prop: 'trader' }));
+      out.textContent = words[r.failed ? 'c5_run_closed' : 'c5_bank_bottom'];
     };
     ctx.ui.toggle({ name: 'sb-len', label: words.c5_patch_lender, floor: 5, onChange: (v) => { lender = v; sync(); } });
     ctx.ui.toggle({ name: 'sb-ins', label: words.c5_patch_insurance, floor: 5, onChange: (v) => { ins = v; sync(); } });
     ctx.ui.dial({
       name: 'sb-v',
-      labelText: 'vault',
+      labelText: words.c5_bank_lend,
       floor: 5,
       initialIndex: 1,
       stops: [1, 2, 5, 10, 20].map((v) => ({ value: v, label: String(v) })),
@@ -181,6 +209,8 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     });
     sync();
   } else if (toyKey === 'c9_sandbox_take') {
+    ctx.stage.addPeep('sb_bandit', createPeep(ctx.rc, { x: 220, y: 315, prop: 'bandit' }));
+    ctx.stage.add('sb_gran', svgEl('g', { transform: 'translate(410 315)' }, propGranary(ctx.rc, true)), 'props');
     const out = ctx.ui.readout('', 'sb-out');
     let take = 0.3;
     let tied = true;
@@ -199,14 +229,14 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     });
     sync();
   } else if (toyKey === 'c9_sandbox_pond') {
-    ctx.stage.add('sb_pond', svgEl('g', { transform: 'translate(400 250)' }, propPond(ctx.rc, true)), 'props');
     const out = ctx.ui.readout('', 'sb-out');
     let rules = true;
     let amt = 1;
     const sync = () => {
       const r = ctx.kernel.pondRun([amt], rules);
       const t = ctx.kernel.pondTally(r);
-      out.textContent = `${formatWord('c6_pond_tally', { a: t.you, b: t.others })} · stock=${Math.round(r.finalStock)}`;
+      ctx.stage.add('sb_pond', svgEl('g', { transform: 'translate(400 250)' }, propPond(ctx.rc, r.collapsedAt === null)), 'props');
+      out.textContent = `${formatWord('c6_pond_tally', { a: t.you, b: t.others })} · ${formatWord('c6_pond_alive', { fish: Math.round(r.finalStock) })}`;
     };
     ctx.ui.toggle({ name: 'sb-pr', label: words.c6_pond_rules, checked: true, floor: 6, onChange: (v) => { rules = v; sync(); } });
     ctx.ui.dial({
@@ -223,6 +253,11 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     const sync = () => {
       const c = ctx.kernel.cascade(ctx.kernel.privateNumbers(30, 0, v), 0);
       out.textContent = formatWord('c7_ladder_count', { n: c.total });
+      const g = svgEl('g');
+      for (let i = 0; i < 30; i++) {
+        g.appendChild(createPeep(ctx.rc, { x: 185 + (i % 6) * 86, y: 120 + Math.floor(i / 6) * 76, scale: 0.8, boil: false, state: i < c.total ? 'crossed' : 'idle' }).g);
+      }
+      ctx.stage.add('sb_thirty', g, 'peeps');
     };
     ctx.ui.toggle({ name: 'sb-stuck', label: words.c7_stuck_result, floor: 7, onChange: (s) => { v = s ? 'stuck' : 'ladder'; sync(); } });
     sync();
@@ -231,6 +266,12 @@ function mountSandboxToy(ctx: Ctx, toyKey: WordId, onBack: () => void): void {
     const sync = (spare: number) => {
       const res = ctx.kernel.slackCascade(spare);
       out.textContent = formatWord('c8_slack_count', { n: res.failed });
+      const g = svgEl('g');
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        g.appendChild(svgEl('circle', { cx: 400 + Math.cos(a) * 185, cy: 250 + Math.sin(a) * 155, r: 12, fill: res.hasSpare[i] ? FLOOR_COLOURS[5] : PAPER, stroke: INK, 'stroke-width': 2.2 }));
+      }
+      ctx.stage.add('sb_web', g, 'peeps');
     };
     ctx.ui.dial({
       name: 'sb-web',

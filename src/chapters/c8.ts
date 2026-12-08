@@ -26,9 +26,9 @@ export const c8Slides: Slide[] = [
       const cy = 225;
       loopIds.forEach((id, i) => {
         const a = (i / 9) * Math.PI * 2 - Math.PI / 2;
-        const x = cx + Math.cos(a) * 145;
-        const y = cy + Math.sin(a) * 145;
-        const txt = svgEl('text', { x, y, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 500, fill: SOFT_INK });
+        const x = cx + Math.cos(a) * 155;
+        const y = cy + Math.sin(a) * 155;
+        const txt = svgEl('text', { x, y, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 600, fill: SOFT_INK });
         txt.textContent = words[id];
         ctx.stage.add(`loop_lbl_${i}`, txt, 'props');
         lblEls.push(txt);
@@ -258,7 +258,7 @@ export const c8Slides: Slide[] = [
             { id: 'all', labelId: 'c8_slack_o_all' },
           ],
           onChoose: () => {
-            ctx.say.bottom(`c8_slack_r_${bet.getChoice()}` as keyof typeof words);
+            bet.setReaction(formatWord(`c8_slack_r_${bet.getChoice()}` as keyof typeof words));
             if (!canRunFree) {
               canRunFree = true;
               ctx.ui.btn('c8_slack_do', async () => {
@@ -285,18 +285,18 @@ export const c8Slides: Slide[] = [
       ctx.say.top('c8_toast_top');
       ctx.say.bottom('c8_toast_bottom');
 
-      const toaster = svgEl('g', { transform: 'translate(400 285)' }, propToaster(ctx.rc, { colour: FLOOR_COLOURS[1] }));
+      const toaster = svgEl('g', { transform: 'translate(400 265) scale(1.45)' }, propToaster(ctx.rc, { colour: FLOOR_COLOURS[1] }));
       ctx.stage.add('final_toaster', toaster, 'props');
 
       const castOrder: CastKey[] = ['farmer', 'midwife', 'tinkerer', 'pinmaker', 'trader', 'sheriff', 'storyteller'];
       const castPeeps: PeepHandle[] = [];
       castOrder.forEach((ck, i) => {
-        const px = 110 + i * 96 + (i >= 3 ? 20 : -20);
+        const px = 95 + i * 102;
         const h = createPeep(ctx.rc, {
           x: px,
-          y: 350,
+          y: 380,
           prop: ck,
-          scale: ck === 'sheriff' ? 1.1 : 0.88,
+          scale: ck === 'sheriff' ? 1.65 : 1.35,
           onTap: () => h.react('hop'),
         });
         ctx.stage.addPeep(`cast_${ck}`, h, ck);

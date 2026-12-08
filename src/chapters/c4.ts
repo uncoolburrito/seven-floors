@@ -44,7 +44,7 @@ function drawBenchRow(ctx: Ctx, count: number, onTapPeep?: (idx: number) => void
       const h = createPeep(ctx.rc, {
         x: sx,
         y: 288,
-        scale: 0.78,
+        scale: 1.05,
         prop: i === 0 ? 'pinmaker' : null,
       });
       if (onTapPeep) {
@@ -149,15 +149,15 @@ export const c4Slides: Slide[] = [
           { id: '48000', labelId: 'c4_split_o_48000' },
         ],
         onChoose: async (opt) => {
-          ctx.say.bottom(`c4_split_r_${opt}` as keyof typeof words);
+          bet.setReaction(formatWord(`c4_split_r_${opt}` as keyof typeof words));
           const target = ctx.kernel.pinsPerDay(10, true);
           ctx.recordKernel('pinsPerDay', target);
 
           for (let i = 0; i < 9; i++) {
             const x1 = 100 + i * 66;
             const x2 = x1 + 66;
-            await travelAlong(ctx.stage.fxLayer, ctx.rc, x1, 250, x2, 250, 'pin', 120, ctx.signal);
-            ctx.sfx.play('tick', 0.9 + i * 0.05);
+            await travelAlong(ctx.stage.fxLayer, ctx.rc, x1, 250, x2, 250, 'pin', 240, ctx.signal);
+            ctx.sfx.play('tick', 0.9 + i * 0.03);
             countEl.textContent = formatWord('c4_split_count', {
               n: ctx.formatWhole(Math.round((target * (i + 1)) / 9)),
             });
@@ -276,21 +276,31 @@ export const c4Slides: Slide[] = [
       ctx.stage.clear();
       ctx.say.top('c4_web_top');
 
-      const toaster = svgEl('g', { transform: 'translate(400 245)' }, propToaster(ctx.rc, { colour: FLOOR_COLOURS[4] }));
+      const toaster = svgEl('g', { transform: 'translate(400 250) scale(1.45)' }, propToaster(ctx.rc, { colour: FLOOR_COLOURS[4] }));
       ctx.stage.add('web_toaster', toaster, 'props');
 
       const linkG = svgEl('g');
       const nodesG = svgEl('g');
+      const nodeCoords: Array<[number, number]> = [];
       for (let i = 0; i < 36; i++) {
         const a = (i / 36) * Math.PI * 2;
-        const dist = 110 + (i % 3) * 65;
+        const dist = 125 + (i % 3) * 65;
         const x = 400 + Math.cos(a) * dist;
-        const y = 235 + Math.sin(a) * dist * 0.68;
-        linkG.appendChild(drawLink(ctx.rc, x, y, 400, 235, { boil: false, colour: SOFT_INK }));
-        nodesG.appendChild(svgEl('circle', { cx: x, cy: y, r: 5, fill: FLOOR_COLOURS[((i % 4) + 1) as 1 | 2 | 3 | 4], stroke: INK, 'stroke-width': 1.5 }));
+        const y = 240 + Math.sin(a) * dist * 0.68;
+        nodeCoords.push([x, y]);
+        linkG.appendChild(drawLink(ctx.rc, x, y, 400, 240, { boil: false, colour: SOFT_INK }));
+        nodesG.appendChild(svgEl('circle', { cx: x, cy: y, r: 6, fill: FLOOR_COLOURS[((i % 4) + 1) as 1 | 2 | 3 | 4], stroke: INK, 'stroke-width': 1.5 }));
       }
       ctx.stage.add('web_links', linkG, 'links');
       ctx.stage.add('web_nodes', nodesG, 'peeps');
+      ctx.stage.addPeep('web_maker', createPeep(ctx.rc, { x: 110, y: 385, prop: 'pinmaker', scale: 1.35 }));
+
+      // Animate parts flying inward along lines to assemble the toaster
+      void Promise.all(
+        nodeCoords.filter((_, idx) => idx % 4 === 0).map(([x, y], idx) =>
+          ctx.wait(idx * 120).then(() => travelAlong(ctx.stage.fxLayer, ctx.rc, x, y, 400, 240, 'pin', 500, ctx.signal)),
+        ),
+      );
 
       ctx.say.bottom('c4_web_bottom');
       await ctx.ui.placeFloor(4, 'c4_web_btn');

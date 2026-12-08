@@ -149,7 +149,7 @@ export const c7Slides: Slide[] = [
         numbers.forEach((n, idx) => {
           const pos = peeps[idx]?.getXY();
           if (pos) {
-            const t = svgEl('text', { x: pos.x, y: pos.y - 34, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: INK });
+            const t = svgEl('text', { x: pos.x, y: pos.y - 44, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: INK });
             t.textContent = String(n);
             ctx.stage.add(`num_${idx}`, t, 'fx');
           }
@@ -167,7 +167,7 @@ export const c7Slides: Slide[] = [
         const p = createPeep(ctx.rc, {
           x: px,
           y: py,
-          scale: 0.62,
+          scale: 0.85,
           boil: false,
           onTap: () => { void triggerTap(i); },
         });
@@ -186,7 +186,7 @@ export const c7Slides: Slide[] = [
         ],
         onChoose: (opt) => {
           betChosen = true;
-          ctx.say.bottom(`c7_ladder_r_${opt}` as keyof typeof words);
+          bet.setReaction(formatWord(`c7_ladder_r_${opt}` as keyof typeof words));
           const hint = document.createElement('div');
           hint.className = 'small-print';
           hint.textContent = words.c7_ladder_do;

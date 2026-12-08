@@ -49,12 +49,27 @@ export class HudView {
     notesLink.textContent = words.hud_notes;
     left.appendChild(notesLink);
 
+    let confirmingRestart = false;
+    let resetTimer = 0;
     const restartBtn = document.createElement('button');
     restartBtn.type = 'button';
     restartBtn.className = 'plain-btn';
     restartBtn.dataset.testid = 'restart-btn';
     restartBtn.textContent = words.ui_restart;
     restartBtn.addEventListener('click', () => {
+      if (!confirmingRestart) {
+        confirmingRestart = true;
+        restartBtn.textContent = `${words.ui_restart}?`;
+        window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => {
+          confirmingRestart = false;
+          restartBtn.textContent = words.ui_restart;
+        }, 3000);
+        return;
+      }
+      confirmingRestart = false;
+      window.clearTimeout(resetTimer);
+      restartBtn.textContent = words.ui_restart;
       store.reset();
       onJumpChapter(0);
     });
@@ -203,7 +218,7 @@ export class HudView {
     // Ground line
     this.buildingSvg.appendChild(rc.line(30, baseBottom, 210, baseBottom, { stroke: INK, strokeWidth: 1.6, seed: 2 }));
 
-    // Floors 1..7 bottom-to-top
+    // Floors 1..7 bottom-to-top with generous invisible hit targets
     for (let f = 1; f <= 7; f++) {
       const y = baseBottom - f * 12;
       const done = placed.includes(f);
@@ -220,13 +235,28 @@ export class HudView {
         roughness: isCur ? 1.5 : 0.9,
         seed: 10 + f,
       });
-      if (reached) {
-        box.style.cursor = 'pointer';
-        box.setAttribute('role', 'button');
-        box.setAttribute('aria-label', words[FLOOR_TITLES[f]!]);
-        box.addEventListener('click', () => this.onJump(f));
-      }
       this.buildingSvg.appendChild(box);
+      if (reached) {
+        const hit = svgEl('rect', {
+          x: bx - 22,
+          y: y - 4,
+          width: floorW + 44,
+          height: floorH + 8,
+          fill: 'transparent',
+          role: 'button',
+          tabindex: 0,
+          'aria-label': words[FLOOR_TITLES[f]!],
+          style: 'cursor:pointer',
+        });
+        hit.addEventListener('click', () => this.onJump(f));
+        hit.addEventListener('keydown', (e: KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            this.onJump(f);
+          }
+        });
+        this.buildingSvg.appendChild(hit);
+      }
     }
 
     // Roof (ch 8) + Flag (ch 9)

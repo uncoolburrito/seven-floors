@@ -176,7 +176,7 @@ export const c3Slides: Slide[] = [
         const h = createPeep(ctx.rc, {
           x: pt.x,
           y: pt.y,
-          scale: 0.78,
+          scale: 1.15,
           prop: i === 0 ? 'tinkerer' : null,
           state: i === 0 ? 'lit' : 'idle',
           onTap: () => {
@@ -269,7 +269,7 @@ export const c3Slides: Slide[] = [
             'peeps',
           );
         }
-        const lbl = svgEl('text', { x: px + 95, y: 392, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: INK });
+        const lbl = svgEl('text', { x: px + 95, y: 398, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: INK });
         lbl.textContent = ctx.formatWhole(sz);
         ctx.stage.add(`size_lbl_${idx}`, lbl, 'props');
       });
@@ -285,7 +285,7 @@ export const c3Slides: Slide[] = [
           { id: 'same', labelId: 'c3_size_o_same' },
         ],
         onChoose: async (opt) => {
-          ctx.say.bottom(`c3_size_r_${opt}` as keyof typeof words);
+          bet.setReaction(formatWord(`c3_size_r_${opt}` as keyof typeof words));
           for (let step = 1; step <= 10; step++) {
             await ctx.wait(220);
             if (ctx.signal.aborted) return;
@@ -373,25 +373,32 @@ export const c3Slides: Slide[] = [
           linkG.appendChild(
             svgEl('line', {
               x1: pa.x,
-              y1: pa.y - 12,
+              y1: pa.y - 16,
               x2: pb.x,
-              y2: pb.y - 12,
+              y2: pb.y - 16,
               stroke: SOFT_INK,
-              'stroke-width': 1.2,
+              'stroke-width': 1.4,
             }),
           );
         }
         ctx.stage.add('loss_links', linkG, 'links');
         const peepG = svgEl('g');
+        const targetLit = typeof aliveCount === 'number' ? Math.round((aliveCount / 10) * res.knows.filter((k) => k.some(Boolean)).length) : -1;
+        let litCount = 0;
         for (let i = 0; i < ringN; i++) {
           const pt = pts[i]!;
-          const knowsAny = res.knows[i]?.some(Boolean) ?? false;
+          const endKnows = res.knows[i]?.some(Boolean) ?? false;
+          let st: 'lit' | 'idle' = endKnows ? 'lit' : 'idle';
+          if (targetLit >= 0) {
+            st = litCount < targetLit && (i % 3 === 0 || conn >= 0.5) ? 'lit' : 'idle';
+            if (st === 'lit') litCount++;
+          }
           const p = createPeep(ctx.rc, {
             x: pt.x,
             y: pt.y,
-            scale: 0.45,
+            scale: 0.65,
             boil: false,
-            state: knowsAny ? 'lit' : 'idle',
+            state: st,
           });
           peepG.appendChild(p.g);
         }
@@ -418,10 +425,10 @@ export const c3Slides: Slide[] = [
 
       ctx.ui.btn('c3_loss_run', async () => {
         const res = ctx.kernel.knowledgeRun({ connectivity });
-        for (let s = 0; s < res.alive.length; s += 10) {
-          readout.textContent = formatWord('c3_loss_readout', { n: res.alive[s]! });
-          ctx.sfx.play('tick');
-          await ctx.wait(120);
+        for (let s = 0; s < res.alive.length; s += 6) {
+          renderNetwork(connectivity, res.alive[s]!);
+          ctx.sfx.play('tick', 0.85 + (res.alive[s]! / 10) * 0.2);
+          await ctx.wait(110);
         }
         const finalAlive = res.alive[res.alive.length - 1]!;
         renderNetwork(connectivity, finalAlive);

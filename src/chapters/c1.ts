@@ -5,6 +5,7 @@ import { createPeep } from '../draw/peep';
 import { propCrank, propField, propSack, propSpoon, propToaster, propValve, propWorks } from '../draw/props';
 import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
+import { getFlags } from '../engine/tween';
 import { formatWord, renderWords } from '../engine/words';
 
 function drawLimitBar(ctx: Ctx, x: number, y: number, current: number, limit: number, maxScale = 40): void {
@@ -152,10 +153,7 @@ export const c1Slides: Slide[] = [
         ],
         onChoose: async (opt) => {
           answered = true;
-          const reactEl = document.createElement('div');
-          reactEl.className = 'small-print';
-          reactEl.textContent = formatWord(`c1_work_r_${opt}` as keyof typeof words);
-          bet.el.after(reactEl);
+          bet.setReaction(formatWord(`c1_work_r_${opt}` as keyof typeof words));
           bet.reveal();
           ctx.say.bottom('c1_work_after');
           wastedEl.style.display = '';
@@ -263,6 +261,9 @@ export const c1Slides: Slide[] = [
       ctx.say.top('c1_crank_q');
       ctx.say.bottom('c1_crank_do');
 
+      const cranker = createPeep(ctx.rc, { x: 135, y: 310, scale: 1.5, onTap: () => cranker.react('hop') });
+      ctx.stage.addPeep('crank_peep', cranker);
+
       const bet = ctx.ui.bet({
         betId: 'c1_crank',
         scored: true,
@@ -272,11 +273,7 @@ export const c1Slides: Slide[] = [
           { id: '25m', labelId: 'c1_crank_o_25m' },
         ],
         onChoose: (opt) => {
-          const reactEl = document.createElement('div');
-          reactEl.className = 'small-print';
-          reactEl.textContent = formatWord(`c1_crank_r_${opt}` as keyof typeof words);
-          bet.el.after(reactEl);
-          bet.reveal();
+          bet.setReaction(formatWord(`c1_crank_r_${opt}` as keyof typeof words));
           ctx.say.bottom('c1_crank_do');
           startCrankToy();
         },
@@ -284,14 +281,14 @@ export const c1Slides: Slide[] = [
 
       const startCrankToy = () => {
         const crank = propCrank(ctx.rc);
-        const crankWrap = svgEl('g', { transform: 'translate(260 270)', style: 'cursor:grab' }, crank.g);
-        const toasterWrap = svgEl('g', { transform: 'translate(540 285)' });
+        const crankWrap = svgEl('g', { transform: 'translate(290 275) scale(1.35)', style: 'cursor:grab' }, crank.g);
+        const toasterWrap = svgEl('g', { transform: 'translate(585 295) scale(1.45)' });
         toasterWrap.appendChild(propToaster(ctx.rc, { colour: FLOOR_COLOURS[1] }));
         const wire = svgEl('path', {
-          d: 'M 296 270 C 370 270, 420 285, 504 285',
+          d: 'M 338 275 C 410 275, 460 295, 535 295',
           fill: 'none',
           stroke: INK,
-          'stroke-width': 2.5,
+          'stroke-width': 3,
         });
         ctx.stage.add('crank_wire', wire, 'links');
         ctx.stage.add('crank', crankWrap, 'props');
@@ -315,10 +312,11 @@ export const c1Slides: Slide[] = [
           const wh = ctx.kernel.crankWh(crankSeconds);
           ctx.recordKernel('crankWh', Number(wh.toFixed(2)));
           meter.textContent = formatWord('c1_crank_meter', { wh: wh.toFixed(2) });
-          ctx.sfx.play('tick', 0.8 + (angleDeg / 360) * 0.4);
+          ctx.sfx.play('tick', 0.85 + (angleDeg / 360) * 0.3);
 
           if (crankSeconds >= 10 && !unlockedDiesel) {
             unlockedDiesel = true;
+            bet.reveal();
             ctx.say.bottom('c1_crank_ten');
             const dieselBtn = ctx.ui.btn('c1_crank_diesel', () => {
               if (usedDiesel) return;
@@ -326,7 +324,7 @@ export const c1Slides: Slide[] = [
               dieselBtn.el.remove();
               mashBtn.el.remove();
               ctx.sfx.play('ding');
-              const spoon = svgEl('g', { transform: 'translate(400 200)' }, propSpoon(ctx.rc));
+              const spoon = svgEl('g', { transform: 'translate(430 190) scale(1.4)' }, propSpoon(ctx.rc));
               ctx.stage.add('diesel_spoon', spoon, 'fx');
               meter.textContent = formatWord('c1_crank_meter', { wh: String(ctx.kernel.CRANK.toastWh) });
               toasterWrap.textContent = '';
@@ -337,26 +335,27 @@ export const c1Slides: Slide[] = [
           }
         };
 
-        const mashBtn = ctx.ui.btn('c1_crank_mash', () => addWork(2.5, 90), 'crank-mash');
+        const mashStep = getFlags().fast ? 2.5 : 0.5;
+        const mashBtn = ctx.ui.btn('c1_crank_mash', () => addWork(mashStep, 90), 'crank-mash');
 
         let dragging = false;
         let lastAngle = 0;
         crankWrap.addEventListener('pointerdown', (e) => {
           dragging = true;
           const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
-          lastAngle = Math.atan2(p.y - 270, p.x - 260);
+          lastAngle = Math.atan2(p.y - 275, p.x - 290);
         });
         window.addEventListener(
           'pointermove',
           (e) => {
             if (!dragging) return;
             const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
-            const cur = Math.atan2(p.y - 270, p.x - 260);
+            const cur = Math.atan2(p.y - 275, p.x - 290);
             let diff = cur - lastAngle;
             if (diff > Math.PI) diff -= Math.PI * 2;
             if (diff < -Math.PI) diff += Math.PI * 2;
             lastAngle = cur;
-            addWork(Math.abs(diff) * 1.8, (diff * 180) / Math.PI);
+            addWork(Math.abs(diff) * 1.4, (diff * 180) / Math.PI);
           },
           { signal: ctx.signal },
         );
@@ -378,8 +377,11 @@ export const c1Slides: Slide[] = [
       ctx.say.top('c1_wrap_top');
       ctx.say.bottom('ui_stamp');
 
+      const farmer = createPeep(ctx.rc, { x: 200, y: 260, prop: 'farmer', onTap: () => farmer.react('hop') });
+      ctx.stage.addPeep('wrap1_farmer', farmer, 'farmer');
+
       // Rubber stamp & pad
-      const pad = svgEl('g', { transform: 'translate(400 130)' });
+      const pad = svgEl('g', { transform: 'translate(425 220) scale(1.4)' });
       pad.appendChild(
         sketch((seed, mult) => [
           ctx.rc.rectangle(-64, -22, 128, 34, { seed, strokeWidth: 2.2 * mult, stroke: INK, fill: FLOOR_COLOURS[1], fillStyle: 'hachure', hachureGap: 4 }),

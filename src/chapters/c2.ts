@@ -35,7 +35,7 @@ function drawVillageGroup(ctx: Ctx, count: number): PeepHandle[] {
       const h = createPeep(ctx.rc, {
         x: px,
         y: py,
-        scale: count > 24 ? 0.72 : 0.9,
+        scale: count > 24 ? 0.92 : 1.35,
         boil: count <= 25,
         onTap: () => h.react('hop'),
       });
@@ -105,7 +105,7 @@ export const c2Slides: Slide[] = [
           { id: 'same', labelId: 'c2_malthus_o_same' },
         ],
         onChoose: async (opt) => {
-          ctx.say.bottom(`c2_malthus_r_${opt}` as keyof typeof words);
+          bet.setReaction(formatWord(`c2_malthus_r_${opt}` as keyof typeof words));
           for (let g = 1; g < series.length; g++) {
             await ctx.wait(900);
             if (ctx.signal.aborted) return;
@@ -160,7 +160,7 @@ export const c2Slides: Slide[] = [
           { id: 'same', labelId: 'c2_malthus_o_same' },
         ],
         onChoose: async (opt) => {
-          ctx.say.bottom(`c2_malthus_r_${opt}` as keyof typeof words);
+          bet.setReaction(formatWord(`c2_malthus_r_${opt}` as keyof typeof words));
           for (let g = 1; g < series.length; g++) {
             await ctx.wait(900);
             if (ctx.signal.aborted) return;
@@ -338,10 +338,7 @@ export const c2Slides: Slide[] = [
           { id: 'no', labelId: 'c2_bomb_o_no' },
         ],
         onChoose: async (opt) => {
-          const reactEl = document.createElement('div');
-          reactEl.className = 'small-print';
-          reactEl.textContent = formatWord(`c2_bomb_r_${opt}` as keyof typeof words);
-          bet.el.after(reactEl);
+          bet.setReaction(formatWord(`c2_bomb_r_${opt}` as keyof typeof words));
           bet.reveal();
           ctx.say.top('c2_bomb_after');
           ctx.say.bottom('c2_bomb_after2');

@@ -30,18 +30,18 @@ export const c0Slides: Slide[] = [
       const linksGroup = svgEl('g');
       ctx.stage.add('title_links', linksGroup, 'links');
 
-      const toasterG = svgEl('g', { transform: 'translate(400 280)', style: 'cursor:pointer' });
+      const toasterG = svgEl('g', { transform: 'translate(400 280) scale(1.6)', style: 'cursor:pointer' });
       toasterG.appendChild(propToaster(ctx.rc));
       ctx.stage.add('title_toaster', toasterG, 'props');
 
       const popToastSlice = () => {
         ctx.sfx.play('pop');
-        const slice = svgEl('g', { transform: 'translate(400 235) scale(0.55)' });
+        const slice = svgEl('g', { transform: 'translate(400 220) scale(0.85)' });
         slice.appendChild(propToast(ctx.rc, 2));
         ctx.stage.add('title_slice', slice, 'fx');
         void ctx.tween(650, (t) => {
-          const y = 235 - Math.sin(t * Math.PI) * 75;
-          slice.setAttribute('transform', `translate(400 ${y.toFixed(1)}) scale(0.55)`);
+          const y = 220 - Math.sin(t * Math.PI) * 85;
+          slice.setAttribute('transform', `translate(400 ${y.toFixed(1)}) scale(0.85)`);
         }).then(() => slice.remove());
       };
 
@@ -49,11 +49,12 @@ export const c0Slides: Slide[] = [
 
       for (let i = 0; i < 12; i++) {
         const px = 110 + ((i * 97) % 580);
-        const py = 120 + ((i * 131) % 300);
+        const py = 125 + ((i * 131) % 295);
         const angle = i * 1.1;
         const h = createPeep(ctx.rc, {
           x: px,
           y: py,
+          scale: 1.25,
           widthBias: 0.94 + (i % 3) * 0.05,
           heightBias: 0.95 + (i % 4) * 0.03,
           onTap: () => {
@@ -139,9 +140,11 @@ export const c0Slides: Slide[] = [
       ctx.say.top('c0_story_top');
       ctx.say.bottom('c0_story_bottom');
 
-      const toasterG = svgEl('g', { transform: 'translate(400 265)' });
+      const toasterG = svgEl('g', { transform: 'translate(430 295) scale(1.85)' });
       toasterG.appendChild(propToaster(ctx.rc));
       ctx.stage.add('story_toaster', toasterG, 'props');
+      const watcher = createPeep(ctx.rc, { x: 185, y: 315, onTap: () => watcher.react('hop') });
+      ctx.stage.addPeep('story_watcher', watcher);
 
       const readout = ctx.ui.readout('', 'story-count');
       readout.style.display = 'none';
@@ -150,13 +153,15 @@ export const c0Slides: Slide[] = [
       const doTap = async () => {
         if (taps >= 3) return;
         taps++;
-        ctx.sfx.play('tap', 1 + taps * 0.15);
+        ctx.sfx.play('tap', 1 + taps * 0.1);
         await ctx.tween(160, (t) => {
-          const s = 1 + Math.sin(t * Math.PI) * 0.08 * taps;
-          toasterG.setAttribute('transform', `translate(400 265) scale(${s.toFixed(3)})`);
+          const s = 1.85 * (1 + Math.sin(t * Math.PI) * 0.08 * taps);
+          toasterG.setAttribute('transform', `translate(430 295) scale(${s.toFixed(3)})`);
         });
         if (taps < 3) return;
 
+        watcher.setState('acting');
+        watcher.react('hop');
         ctx.sfx.play('crumble');
         disableInteractive(toasterG);
         toasterG.remove();
@@ -210,9 +215,11 @@ export const c0Slides: Slide[] = [
       ctx.say.top('c0_try_top');
       ctx.say.bottom('c0_try_bottom');
 
-      const melted = svgEl('g', { transform: 'translate(400 280)' });
+      const melted = svgEl('g', { transform: 'translate(430 300) scale(1.85)' });
       melted.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
       ctx.stage.add('melted', melted, 'props');
+      const maker = createPeep(ctx.rc, { x: 185, y: 315, onTap: () => maker.react('hop') });
+      ctx.stage.addPeep('try_maker', maker);
 
       const countdownEl = ctx.ui.readout('', 'try-countdown');
       let started = false;
@@ -233,10 +240,11 @@ export const c0Slides: Slide[] = [
         if (ctx.signal.aborted) return;
         countdownEl.textContent = '';
         ctx.sfx.play('crumble');
+        maker.setState('sad');
         melted.textContent = '';
         melted.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
         await ctx.tween(240, (t) => {
-          melted.setAttribute('transform', `translate(400 ${(280 + t * 14).toFixed(1)}) scale(1.06 0.82)`);
+          melted.setAttribute('transform', `translate(430 ${(300 + t * 14).toFixed(1)}) scale(${(1.85 * 1.06).toFixed(2)} ${(1.85 * 0.82).toFixed(2)})`);
         });
         plugBtn.el.remove();
         ctx.say.bottom('c0_try_after');
@@ -252,11 +260,13 @@ export const c0Slides: Slide[] = [
       ctx.say.top('c0_q_top');
       ctx.say.bottom('c0_q_do');
 
-      const dead = svgEl('g', { transform: 'translate(130 390) scale(0.55)' });
+      const dead = svgEl('g', { transform: 'translate(130 400) scale(0.95)' });
       dead.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
       ctx.stage.add('dead_corner', dead, 'props');
+      const curious = createPeep(ctx.rc, { x: 215, y: 405, onTap: () => curious.react('hop') });
+      ctx.stage.addPeep('q_curious', curious);
 
-      const lot = svgEl('g', { transform: 'translate(400 385)' });
+      const lot = svgEl('g', { transform: 'translate(430 390) scale(1.15)' });
       lot.appendChild(propEmptyLot(ctx.rc));
       ctx.stage.add('empty_lot', lot, 'props');
 
@@ -265,12 +275,13 @@ export const c0Slides: Slide[] = [
         if (tapped) return;
         tapped = true;
         disableInteractive(lot);
+        curious.setState('lit');
         for (let f = 1; f <= 7; f++) {
           if (ctx.signal.aborted) return;
-          const y = 385 - f * 38;
+          const y = 390 - f * 42;
           const floorBox = sketch(
             (seed, mult) =>
-              ctx.rc.rectangle(-105, y, 210, 34, {
+              ctx.rc.rectangle(-115, y, 230, 38, {
                 seed: seed + f,
                 stroke: SOFT_INK,
                 strokeWidth: 2 * mult,
@@ -280,9 +291,9 @@ export const c0Slides: Slide[] = [
               }),
             { boil: true },
           );
-          const wrap = svgEl('g', { transform: 'translate(400 0)' }, floorBox);
+          const wrap = svgEl('g', { transform: 'translate(430 0)' }, floorBox);
           ctx.stage.add(`dashed_f_${f}`, wrap, 'props');
-          ctx.sfx.play('plink', 0.8 + f * 0.08);
+          ctx.sfx.play('plink', 0.85 + f * 0.05);
           await ctx.wait(160);
         }
         ctx.say.top('c0_q_mid');

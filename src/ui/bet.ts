@@ -1,4 +1,4 @@
-/** Bet / choice control: 2-4 buttons, lock once chosen, hand-drawn circle + reveal mark. */
+/** Bet / choice control: 2-4 buttons, lock once chosen, hand-drawn circle + reaction + reveal mark. */
 import rough from 'roughjs';
 import { INK, PAPER } from '../config';
 import { words, type WordId } from '../content/words.en';
@@ -22,14 +22,21 @@ export interface BetConfig {
 export interface BetHandle {
   el: HTMLDivElement;
   reveal(): void;
+  setReaction(text: string): void;
   getChoice(): string | undefined;
 }
 
 export function createBet(cfg: BetConfig): BetHandle {
+  const group = document.createElement('div');
+  group.className = 'bet-group';
+
   const row = document.createElement('div');
   row.className = 'bet-row';
-  let chosen: string | undefined;
+  const reactLine = document.createElement('div');
+  reactLine.className = 'bet-reaction';
+  group.append(row, reactLine);
 
+  let chosen: string | undefined;
   const buttons = new Map<string, { btn: ReturnType<typeof createSketchButton>; markBox: HTMLSpanElement }>();
 
   const lockChoice = (optionId: string, notify: boolean) => {
@@ -69,8 +76,11 @@ export function createBet(cfg: BetConfig): BetHandle {
   }
 
   return {
-    el: row,
+    el: group,
     getChoice: () => chosen,
+    setReaction(text: string) {
+      reactLine.textContent = text;
+    },
     reveal() {
       if (!cfg.scored || !chosen) return;
       const rightOption = SCORED_BET_ANSWERS[cfg.betId as ScoredBetId];
@@ -92,7 +102,6 @@ export function createBet(cfg: BetConfig): BetHandle {
       const txt = document.createElement('span');
       txt.textContent = words[ok ? 'ui_bet_right' : 'ui_bet_wrong'];
       entry.markBox.append(icon, txt);
-      // Keep fill variable referenced cleanly
       void PAPER;
     },
   };

@@ -206,12 +206,12 @@ export const c5Slides: Slide[] = [
         const p = createPeep(ctx.rc, {
           x: pt.x,
           y: pt.y,
-          scale: 0.82,
+          scale: 1.15,
           onTap: () => trySwap(i),
         });
         ctx.stage.addPeep(`ring_p_${i}`, p);
         peeps.push(p);
-        const lbl = svgEl('text', { x: pt.x, y: pt.y + 24, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 600, fill: INK });
+        const lbl = svgEl('text', { x: pt.x, y: pt.y + 34, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: INK });
         lbl.textContent = words[goodsIds[i]!];
         ctx.stage.add(`ring_lbl_${i}`, lbl, 'props');
       }
@@ -249,7 +249,7 @@ export const c5Slides: Slide[] = [
             { id: '1', labelId: 'c5_ring_o_1' },
           ],
           onChoose: (opt) => {
-            ctx.say.bottom(`c5_ring_r_${opt}` as keyof typeof words);
+            bet.setReaction(formatWord(`c5_ring_r_${opt}` as keyof typeof words));
             const dropBtn = ctx.ui.btn('c5_ring_do', async () => {
               dropBtn.el.remove();
               for (const t of ring.trades) {
@@ -346,7 +346,7 @@ export const c5Slides: Slide[] = [
 
       const queuePeeps: PeepHandle[] = [];
       for (let i = 0; i < 12; i++) {
-        const p = createPeep(ctx.rc, { x: 420 + (i % 6) * 52, y: 295 + Math.floor(i / 6) * 70, scale: 0.65, boil: false });
+        const p = createPeep(ctx.rc, { x: 420 + (i % 6) * 52, y: 295 + Math.floor(i / 6) * 70, scale: 0.95, boil: false });
         ctx.stage.addPeep(`run_p_${i}`, p);
         queuePeeps.push(p);
       }
@@ -367,9 +367,18 @@ export const c5Slides: Slide[] = [
 
           ctx.say.top('c5_run_bubble');
           for (let step = 0; step < Math.min(res.queue.length, 6); step++) {
-            await ctx.wait(160);
-            ctx.sfx.play('tick', 0.9 + step * 0.08);
+            const p = queuePeeps[step];
+            if (p) {
+              p.setXY(335 + step * 36, 300);
+              p.react('hop');
+              if (step < 2) {
+                void travelAlong(ctx.stage.fxLayer, ctx.rc, 220, 240, 335 + step * 36, 280, 'coin', 180, ctx.signal);
+              }
+            }
+            ctx.sfx.play('tick', 0.9 + step * 0.04);
+            await ctx.wait(190);
           }
+          queuePeeps.slice(2).forEach((p) => p.setState('sad'));
           bank.textContent = '';
           bank.appendChild(propBank(ctx.rc, true));
           closedTxt.textContent = words.c5_run_closed;
@@ -457,9 +466,9 @@ export const c5Slides: Slide[] = [
         const x = 160 + i * 160;
         const g = svgEl('g', { transform: `translate(${x} 210) scale(0.85)` }, el);
         ctx.stage.add(`p5_item_${i}`, g, 'props');
-        const p1 = createPeep(ctx.rc, { x: x - 35, y: 345, scale: 0.65, boil: false });
-        const p2 = createPeep(ctx.rc, { x: x + 35, y: 345, scale: 0.65, boil: false });
-        ctx.stage.add(`p5_link_${i}`, drawLink(ctx.rc, x - 35, 325, x + 35, 325, { colour: FLOOR_COLOURS[5] }), 'links');
+        const p1 = createPeep(ctx.rc, { x: x - 42, y: 360, scale: 1.1, boil: false });
+        const p2 = createPeep(ctx.rc, { x: x + 42, y: 360, scale: 1.1, boil: false });
+        ctx.stage.add(`p5_link_${i}`, drawLink(ctx.rc, x - 42, 330, x + 42, 330, { colour: FLOOR_COLOURS[5] }), 'links');
         ctx.stage.addPeep(`p5_a_${i}`, p1);
         ctx.stage.addPeep(`p5_b_${i}`, p2);
       });

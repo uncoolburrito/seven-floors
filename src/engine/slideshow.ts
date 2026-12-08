@@ -324,7 +324,11 @@ export class Slideshow {
           const g = svgEl('g', { transform: 'translate(400 420)' });
           g.appendChild(propFloorBlock(self.stage.rc, floor, `${words[titleKey]} ↓`));
           self.stage.add(`place_floor_${floor}`, g, 'fx');
-          ctx.say.bottom('ui_place_floor');
+
+          const hint = document.createElement('div');
+          hint.className = 'small-print';
+          hint.textContent = words.ui_place_floor;
+          self.controlsEl.appendChild(hint);
 
           let settled = false;
           await new Promise<void>((resolve) => {
@@ -332,6 +336,7 @@ export class Slideshow {
               if (settled) return;
               settled = true;
               disableInteractive(g);
+              hint.remove();
               self.stage.remove(`place_floor_${floor}`);
               store.placeFloor(floor);
               sfx.play('thud');

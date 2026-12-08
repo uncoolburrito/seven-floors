@@ -44,11 +44,11 @@ export function createHoldChart(
 
   if (opts.yLabel) {
     const lbl = svgEl('text', {
-      x: x0 - 12,
+      x: x0 - 16,
       y: y0 + h / 2,
       'text-anchor': 'middle',
-      transform: `rotate(-90 ${x0 - 32} ${y0 + h / 2})`,
-      'font-size': 15,
+      transform: `rotate(-90 ${x0 - 36} ${y0 + h / 2})`,
+      'font-size': 22,
       fill: SOFT_INK,
     });
     lbl.textContent = opts.yLabel;

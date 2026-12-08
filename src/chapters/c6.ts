@@ -94,8 +94,7 @@ export const c6Slides: Slide[] = [
           { id: 'tenth', labelId: 'c6_take_o_tenth' },
         ],
         onChoose: (opt) => {
-          ctx.say.bottom(`c6_take_r_${opt}` as keyof typeof words);
-          bet.reveal();
+          bet.setReaction(formatWord(`c6_take_r_${opt}` as keyof typeof words));
           const startIdx = opt === 'all' ? 10 : opt === 'third' ? 3 : 1;
           showDial(startIdx);
         },
@@ -131,6 +130,7 @@ export const c6Slides: Slide[] = [
           drawBars(hRound, vRound);
           haulOut.textContent = formatWord('c6_take_haul', { n: hRound });
           vilOut.textContent = formatWord('c6_take_village', { n: vRound });
+          bet.reveal();
           runs++;
           if (runs === 1) {
             hintEl.textContent = words.c6_take_hint;

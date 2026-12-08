@@ -94,7 +94,7 @@ function drawProp(rc: RoughSVG, prop: CastKey, mult: number, seed: number): SVGG
 
 export function createPeep(rc: RoughSVG, opts: PeepOptions): PeepHandle {
   const isBigCast = opts.prop === 'bandit' || opts.prop === 'sheriff';
-  const baseScale = opts.scale ?? (isBigCast ? 1.4 : 1);
+  const baseScale = (opts.scale ?? 1.75) * (isBigCast && !opts.scale ? 1.4 : 1);
   const wBias = opts.widthBias ?? 1;
   const hBias = opts.heightBias ?? 1;
 
@@ -123,13 +123,15 @@ export function createPeep(rc: RoughSVG, opts: PeepOptions): PeepHandle {
     class: 'peep-inner',
     transform: `scale(${wBias} ${hBias})`,
   });
+  const breathHost = svgEl('g', { class: 'peep-breath' });
+  inner.appendChild(breathHost);
   g.appendChild(inner);
 
   const bodyHost = svgEl('g');
   const faceHost = svgEl('g');
   const propHost = svgEl('g');
   const extraHost = svgEl('g');
-  inner.append(bodyHost, faceHost, propHost, extraHost);
+  breathHost.append(bodyHost, faceHost, propHost, extraHost);
 
   const leftEye = svgEl('ellipse', { cx: -5, cy: -26, rx: 2.5, ry: 2.5, fill: INK });
   const rightEye = svgEl('ellipse', { cx: 5, cy: -26, rx: 2.5, ry: 2.5, fill: INK });
@@ -270,8 +272,15 @@ export function createPeep(rc: RoughSVG, opts: PeepOptions): PeepHandle {
 
     const breathDelay = Math.random() * 1400;
     window.setTimeout(() => {
-      if (!g.isConnected || isReducedMotion() || typeof inner.animate !== 'function') return;
-      // Subtle idle breathing via subtle CSS class or animation if idle
+      if (!g.isConnected || isReducedMotion() || typeof breathHost.animate !== 'function') return;
+      breathHost.animate(
+        [
+          { transform: 'scale(1, 1)' },
+          { transform: 'scale(0.99, 1.032)', offset: 0.5 },
+          { transform: 'scale(1, 1)' },
+        ],
+        { duration: 2000, iterations: Infinity, easing: 'ease-in-out' },
+      );
     }, breathDelay);
   }
 

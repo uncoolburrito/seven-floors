@@ -38,7 +38,7 @@ export function propWorks(rc: RoughSVG, labelText = 'gas', half = false): SVGGEl
         rc.rectangle(-8, -94, 18, 26, { ...o, fill: PAPER, fillStyle: 'solid' }),
         rc.path('M 36 -26 L 86 -26 L 86 -6', { ...o, strokeWidth: 4 * mult }),
       );
-      const lbl = svgEl('text', { x: 60, y: -33, 'font-size': 15, 'font-weight': 700, fill: INK });
+      const lbl = svgEl('text', { x: 64, y: -38, 'font-size': 24, 'font-weight': 700, fill: INK });
       lbl.textContent = labelText;
       items.push(lbl);
     } else {
@@ -135,7 +135,7 @@ export function propLever(rc: RoughSVG, label: string, high: boolean, colour: st
       rc.line(0, 0, 26, yTip, { ...o, strokeWidth: 4 * mult }),
       coloured(rc, (op) => rc.circle(26, yTip, 18, { ...op, seed }), colour),
     ];
-    const lbl = svgEl('text', { x: 0, y: 66, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: INK });
+    const lbl = svgEl('text', { x: 0, y: 74, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: INK });
     lbl.textContent = label;
     out.push(lbl);
     return out;
@@ -246,7 +246,7 @@ export function propClock(rc: RoughSVG): { g: SVGGElement; hand: SVGGElement } {
       const a = (i * Math.PI) / 6;
       out.push(rc.line(Math.sin(a) * 46, -Math.cos(a) * 46, Math.sin(a) * 53, -Math.cos(a) * 53, o));
     }
-    const twelve = svgEl('text', { x: 0, y: -32, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: INK });
+    const twelve = svgEl('text', { x: 0, y: -24, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: INK });
     twelve.textContent = '12';
     out.push(twelve);
     return out;
@@ -266,14 +266,14 @@ export function propBanknote(rc: RoughSVG, valid = true): SVGGElement {
   return sketch((seed, mult) => {
     const o = { seed, strokeWidth: 2.2 * mult, stroke: INK };
     const items: Element[] = [
-      coloured(rc, (op) => rc.rectangle(-58, -28, 116, 56, { ...op, seed }), valid ? FLOOR_COLOURS[7] : SOFT_INK),
-      rc.circle(0, 0, 28, { ...o, fill: PAPER, fillStyle: 'solid' }),
+      coloured(rc, (op) => rc.rectangle(-88, -42, 176, 84, { ...op, seed }), valid ? FLOOR_COLOURS[7] : SOFT_INK),
+      rc.circle(0, 0, 44, { ...o, fill: PAPER, fillStyle: 'solid' }),
     ];
-    const lbl = svgEl('text', { x: 0, y: 6, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: INK });
+    const lbl = svgEl('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: INK });
     lbl.textContent = '₹1,000';
     items.push(lbl);
     if (!valid) {
-      items.push(rc.line(-52, -22, 52, 22, { ...o, strokeWidth: 4 * mult, stroke: FLOOR_COLOURS[6] }));
+      items.push(rc.line(-78, -32, 78, 32, { ...o, strokeWidth: 5 * mult, stroke: FLOOR_COLOURS[6] }));
     }
     return items;
   });
@@ -320,13 +320,13 @@ export function propEmptyLot(rc: RoughSVG): SVGGElement {
 export function propFloorBlock(rc: RoughSVG, floor: FloorNum, label: string): SVGGElement {
   return sketch((seed) => {
     const out: Element[] = [
-      coloured(rc, (op) => rc.rectangle(-105, -24, 210, 48, { ...op, seed }), FLOOR_COLOURS[floor]),
+      coloured(rc, (op) => rc.rectangle(-155, -30, 310, 60, { ...op, seed }), FLOOR_COLOURS[floor]),
     ];
     const txt = svgEl('text', {
       x: 0,
-      y: 6,
+      y: 9,
       'text-anchor': 'middle',
-      'font-size': 18,
+      'font-size': 26,
       'font-weight': 700,
       fill: INK,
     });

@@ -42,15 +42,13 @@ html, body {
   gap: 8px;
 }
 
-.top-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-size: 15px;
-  color: var(--soft);
-}
+.top-bar { grid-area: top; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; color: var(--soft); }
+.words-top { grid-area: wtop; }
+.words-bottom { grid-area: wbot; }
+.controls-area { grid-area: ctrl; }
+.next-row { grid-area: next; }
+.stage-wrap { grid-area: stage; }
+.building-hud { grid-area: hud; }
 
 .top-links {
   display: flex;
@@ -159,9 +157,10 @@ html, body {
 }
 
 .stage-wrap {
+  grid-area: stage;
   position: relative;
   width: 100%;
-  max-width: 560px;
+  max-width: 720px;
   margin: 0 auto;
   aspect-ratio: 800 / 500;
   user-select: none;
@@ -295,10 +294,23 @@ html, body {
 .plain-link:focus-visible,
 .plain-btn:focus-visible,
 .hud-floor-btn:focus-visible,
-.dial-input:focus-visible,
-.switch-input:focus-visible {
-  outline: 2px dashed var(--ink);
-  outline-offset: 3px;
+.dial-track-wrap:has(.dial-input:focus-visible),
+.switch-label:has(.switch-input:focus-visible) {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+.bet-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.bet-reaction {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* Bet buttons group */
@@ -434,10 +446,35 @@ html, body {
 }
 
 .hud-building-svg {
-  width: 196px;
-  height: 92px;
+  width: 260px;
+  height: 122px;
   display: block;
   overflow: visible;
+}
+
+@media (min-width: 960px) {
+  .app-shell {
+    max-width: 1180px;
+    padding: 12px 24px 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(330px, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas:
+      'top top'
+      'stage wtop'
+      'stage wbot'
+      'stage ctrl'
+      'hud next';
+    column-gap: 28px;
+    row-gap: 10px;
+    align-items: start;
+  }
+  .building-hud {
+    margin-top: 0;
+  }
+  .next-row {
+    align-self: end;
+  }
 }
 
 .hud-dots {
@@ -564,6 +601,16 @@ html, body {
 .sketch-tile {
   padding: 10px;
   border: 1.5px dashed var(--soft);
+}
+
+.app-shell.sketchbook-shell {
+  display: flex;
+  flex-direction: column;
+  max-width: 900px;
+}
+
+.app-shell.sketchbook-shell > .sketch-tile {
+  width: 100%;
 }
 
 @media (max-width: 600px) {
