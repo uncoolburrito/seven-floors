@@ -1,0 +1,298 @@
+/** Chapter 0: The question — toaster breakdown, homemade failure, empty lot. */
+import { FLOOR_COLOURS, INK, PAPER, SOFT_INK } from '../config';
+import { words } from '../content/words.en';
+import { drawLink } from '../draw/lines';
+import { createPeep, type PeepHandle } from '../draw/peep';
+import { propEmptyLot, propExplodedPart, propToaster, propToast } from '../draw/props';
+import { sketch, svgEl } from '../draw/sketch';
+import type { Ctx, Slide } from '../engine/slideshow';
+import { easeOutCubic, isReducedMotion, tweenNumber } from '../engine/tween';
+
+export const c0Slides: Slide[] = [
+  {
+    id: 'c0_title',
+    chapter: 0,
+    async enter(ctx) {
+      ctx.say.clearTop();
+      const titleEl = document.createElement('h1');
+      titleEl.className = 'title-heading';
+      titleEl.textContent = words.c0_title;
+      const subEl = document.createElement('div');
+      subEl.className = 'words-bottom';
+      subEl.textContent = words.c0_subtitle;
+      const metaEl = document.createElement('div');
+      metaEl.className = 'small-print';
+      metaEl.textContent = words.c0_meta;
+      ctx.say.topEl.append(titleEl, subEl, metaEl);
+
+      // Build wandering village + blinking faint links + popping toaster
+      const peeps: Array<{ h: PeepHandle; x: number; y: number; vx: number; vy: number }> = [];
+      const linksGroup = svgEl('g');
+      ctx.stage.add('title_links', linksGroup, 'links');
+
+      const toasterG = svgEl('g', { transform: 'translate(400 280)', style: 'cursor:pointer' });
+      toasterG.appendChild(propToaster(ctx.rc));
+      ctx.stage.add('title_toaster', toasterG, 'props');
+
+      const popToastSlice = () => {
+        ctx.sfx.play('pop');
+        const slice = svgEl('g', { transform: 'translate(400 235) scale(0.55)' });
+        slice.appendChild(propToast(ctx.rc, 2));
+        ctx.stage.add('title_slice', slice, 'fx');
+        void ctx.tween(650, (t) => {
+          const y = 235 - Math.sin(t * Math.PI) * 75;
+          slice.setAttribute('transform', `translate(400 ${y.toFixed(1)}) scale(0.55)`);
+        }).then(() => slice.remove());
+      };
+
+      toasterG.addEventListener('click', popToastSlice);
+
+      for (let i = 0; i < 12; i++) {
+        const px = 110 + ((i * 97) % 580);
+        const py = 120 + ((i * 131) % 300);
+        const angle = i * 1.1;
+        const h = createPeep(ctx.rc, {
+          x: px,
+          y: py,
+          widthBias: 0.94 + (i % 3) * 0.05,
+          heightBias: 0.95 + (i % 4) * 0.03,
+          onTap: () => {
+            ctx.sfx.play('pop');
+            h.react('hop');
+          },
+        });
+        ctx.stage.addPeep(`title_p_${i}`, h);
+        peeps.push({
+          h,
+          x: px,
+          y: py,
+          vx: Math.cos(angle) * 0.45,
+          vy: Math.sin(angle) * 0.35,
+        });
+      }
+
+      if (!isReducedMotion()) {
+        let stepCount = 0;
+        const loop = () => {
+          if (ctx.signal.aborted) return;
+          stepCount++;
+          for (const p of peeps) {
+            if (Math.hypot(p.x - 400, p.y - 265) < 60) {
+              p.vx = -p.vx;
+              p.vy = -p.vy;
+            }
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 70 || p.x > 730) p.vx = -p.vx;
+            if (p.y < 100 || p.y > 440) p.vy = -p.vy;
+            p.h.setXY(p.x, p.y);
+            p.h.walkBob(stepCount * 0.25);
+          }
+          if (stepCount % 18 === 0) {
+            linksGroup.textContent = '';
+            for (let i = 0; i < peeps.length; i++) {
+              for (let j = i + 1; j < peeps.length; j++) {
+                const a = peeps[i]!;
+                const b = peeps[j]!;
+                if (Math.hypot(a.x - b.x, a.y - b.y) < 150) {
+                  linksGroup.appendChild(
+                    svgEl('line', {
+                      x1: a.x,
+                      y1: a.y - 20,
+                      x2: b.x,
+                      y2: b.y - 20,
+                      stroke: SOFT_INK,
+                      'stroke-width': 1.2,
+                      'stroke-dasharray': '4 4',
+                      opacity: 0.65,
+                    }),
+                  );
+                }
+              }
+            }
+          }
+          if (stepCount % 160 === 0) popToastSlice();
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }
+
+      if (ctx.store.hasProgress()) {
+        const savedId = ctx.store.getCurrentSlideId();
+        const contBtn = ctx.ui.btn(
+          'c0_continue_btn',
+          () => {
+            if (savedId) ctx.jump(savedId);
+          },
+          'continue-game',
+        );
+        ctx.ui.add(contBtn.el);
+      }
+      ctx.ui.next('c0_title_btn');
+    },
+  },
+  {
+    id: 'c0_story',
+    chapter: 0,
+    async enter(ctx) {
+      ctx.stage.clear();
+      ctx.say.top('c0_story_top');
+      ctx.say.bottom('c0_story_bottom');
+
+      const toasterG = svgEl('g', { transform: 'translate(400 265)', style: 'cursor:pointer' });
+      toasterG.appendChild(propToaster(ctx.rc));
+      ctx.stage.add('story_toaster', toasterG, 'props');
+
+      const readout = ctx.ui.readout('', 'story-count');
+      readout.style.display = 'none';
+
+      let taps = 0;
+      const doTap = async () => {
+        if (taps >= 3) return;
+        taps++;
+        ctx.sfx.play('tap', 1 + taps * 0.15);
+        await ctx.tween(160, (t) => {
+          const s = 1 + Math.sin(t * Math.PI) * 0.08 * taps;
+          toasterG.setAttribute('transform', `translate(400 265) scale(${s.toFixed(3)})`);
+        });
+        if (taps < 3) return;
+
+        ctx.sfx.play('crumble');
+        tapBtn.el.remove();
+        toasterG.remove();
+        readout.style.display = '';
+
+        const colours = [FLOOR_COLOURS[1], FLOOR_COLOURS[4], FLOOR_COLOURS[6], SOFT_INK];
+        const parts: Array<{ el: SVGGElement; tx: number; ty: number }> = [];
+        for (let i = 0; i < 42; i++) {
+          const a = (i / 42) * Math.PI * 2 + (i % 5) * 0.2;
+          const dist = 60 + ((i * 53) % 180);
+          const el = propExplodedPart(ctx.rc, i, colours[i % colours.length]!);
+          el.setAttribute('transform', 'translate(400 265)');
+          ctx.stage.add(`part_${i}`, el, 'props');
+          parts.push({ el, tx: 400 + Math.cos(a) * dist, ty: 265 + Math.sin(a) * dist * 0.72 });
+        }
+
+        await Promise.all([
+          ctx.tween(750, (t) => {
+            for (const p of parts) {
+              const x = 400 + (p.tx - 400) * t;
+              const y = 265 + (p.ty - 265) * t;
+              p.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+            }
+          }, { ease: easeOutCubic }),
+          tweenNumber(0, 1, 750, (v) => {
+            const pCount = Math.round(v * 400);
+            const mCount = Math.round(v * 100);
+            ctx.say.bottom('c0_story_count', { parts: pCount, materials: mCount });
+            readout.textContent = `${pCount} / ${mCount}`;
+          }, ctx.signal),
+        ]);
+
+        readout.style.display = 'none';
+        ctx.say.bottom('c0_story_after');
+        ctx.ui.next('c0_story_btn');
+      };
+
+      toasterG.addEventListener('click', () => void doTap());
+      const tapBtn = ctx.ui.btn('c0_story_bottom', () => void doTap(), 'story-tap');
+    },
+  },
+  {
+    id: 'c0_try',
+    chapter: 0,
+    async enter(ctx) {
+      ctx.stage.clear();
+      ctx.say.top('c0_try_top');
+      ctx.say.bottom('c0_try_bottom');
+
+      const melted = svgEl('g', { transform: 'translate(400 280)' });
+      melted.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
+      ctx.stage.add('melted', melted, 'props');
+
+      const countdownEl = ctx.ui.readout('', 'try-countdown');
+      let started = false;
+      const plugBtn = ctx.ui.btn('c0_try_do', async () => {
+        if (started) return;
+        started = true;
+        plugBtn.el.disabled = true;
+        ctx.sfx.play('tap');
+
+        melted.textContent = '';
+        melted.appendChild(propToaster(ctx.rc, { melted: true, glow: true }));
+        for (let s = 5; s >= 1; s--) {
+          if (ctx.signal.aborted) return;
+          countdownEl.textContent = `${s}…`;
+          ctx.sfx.play('tick');
+          await ctx.wait(1000);
+        }
+        if (ctx.signal.aborted) return;
+        countdownEl.textContent = '';
+        ctx.sfx.play('crumble');
+        melted.textContent = '';
+        melted.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
+        await ctx.tween(240, (t) => {
+          melted.setAttribute('transform', `translate(400 ${(280 + t * 14).toFixed(1)}) scale(1.06 0.82)`);
+        });
+        plugBtn.el.remove();
+        ctx.say.bottom('c0_try_after');
+        ctx.ui.next('c0_try_btn');
+      }, 'plug-in');
+    },
+  },
+  {
+    id: 'c0_q',
+    chapter: 0,
+    async enter(ctx) {
+      ctx.stage.clear();
+      ctx.say.top('c0_q_top');
+      ctx.say.bottom('c0_q_do');
+
+      const dead = svgEl('g', { transform: 'translate(130 390) scale(0.55)' });
+      dead.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
+      ctx.stage.add('dead_corner', dead, 'props');
+
+      const lot = svgEl('g', { transform: 'translate(400 385)', style: 'cursor:pointer' });
+      lot.appendChild(propEmptyLot(ctx.rc));
+      ctx.stage.add('empty_lot', lot, 'props');
+
+      let tapped = false;
+      const sketchBuilding = async () => {
+        if (tapped) return;
+        tapped = true;
+        lotBtn.el.remove();
+        for (let f = 1; f <= 7; f++) {
+          if (ctx.signal.aborted) return;
+          const y = 385 - f * 38;
+          const floorBox = sketch(
+            (seed, mult) =>
+              ctx.rc.rectangle(-105, y, 210, 34, {
+                seed: seed + f,
+                stroke: SOFT_INK,
+                strokeWidth: 2 * mult,
+                strokeLineDash: [6, 5],
+                fill: PAPER,
+                fillStyle: 'solid',
+              }),
+            { boil: true },
+          );
+          const wrap = svgEl('g', { transform: 'translate(400 0)' }, floorBox);
+          ctx.stage.add(`dashed_f_${f}`, wrap, 'props');
+          ctx.sfx.play('plink', 0.8 + f * 0.08);
+          await ctx.wait(160);
+        }
+        ctx.say.top('c0_q_mid');
+        ctx.say.bottom('c0_q_bottom');
+        ctx.ui.next('c0_q_btn');
+      };
+
+      lot.addEventListener('click', () => void sketchBuilding());
+      const lotBtn = ctx.ui.btn('c0_q_do', () => void sketchBuilding(), 'tap-lot');
+      void drawLink;
+      void INK;
+    },
+  },
+];
+
+// Keep Ctx referenced cleanly if needed
+export type { Ctx };

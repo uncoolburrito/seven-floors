@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+
+test('chapter 0: title to empty lot plus notes & sketchbook', async ({ page }) => {
+  await page.goto('/world/?fast=1');
+  await expect(page.locator('h1')).toHaveText('SEVEN FLOORS');
+
+  // Check sketchbook and notes pages load cleanly
+  const sb = await page.request.get('/world/sketchbook/');
+  expect(sb.ok()).toBe(true);
+  const notes = await page.request.get('/world/notes/');
+  expect(notes.ok()).toBe(true);
+
+  await page.getByTestId('next').click();
+  await expect(page.getByTestId('story-tap')).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByTestId('story-tap').click();
+  await expect(page.getByTestId('next')).toBeVisible();
+  await page.getByTestId('next').click();
+
+  await page.getByTestId('plug-in').click();
+  await expect(page.getByTestId('next')).toBeVisible({ timeout: 10000 });
+  await page.getByTestId('next').click();
+
+  await page.getByTestId('tap-lot').click();
+  await expect(page.getByTestId('next')).toBeVisible();
+});
+
+test('no horizontal overflow at 390x844 mobile on title and sketchbook', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/world/?fast=1');
+  const over1 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(over1).toBe(false);
+
+  await page.goto('/world/sketchbook/?reduce-motion=1');
+  const over2 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(over2).toBe(false);
+
+  await page.goto('/world/notes/');
+  const over3 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(over3).toBe(false);
+});

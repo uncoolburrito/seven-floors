@@ -1,0 +1,403 @@
+/** Chapter 1: Stuff — the field, nitrogen limit, gas valve, hand crank, stamps. */
+import { FLOOR_COLOURS, INK, PAPER } from '../config';
+import { words } from '../content/words.en';
+import { createPeep } from '../draw/peep';
+import { propCrank, propField, propSack, propSpoon, propToaster, propValve, propWorks } from '../draw/props';
+import { sketch, svgEl } from '../draw/sketch';
+import type { Ctx, Slide } from '../engine/slideshow';
+import { formatWord, renderWords } from '../engine/words';
+
+function drawLimitBar(ctx: Ctx, x: number, y: number, current: number, limit: number, maxScale = 40): void {
+  const g = svgEl('g', { transform: `translate(${x} ${y})` });
+  const totalH = 180;
+  const barH = (limit / maxScale) * totalH;
+  const fillH = (Math.min(current, limit) / maxScale) * totalH;
+
+  g.appendChild(
+    sketch((seed, mult) => [
+      ctx.rc.rectangle(-16, totalH - barH, 32, barH, {
+        seed,
+        strokeWidth: 2 * mult,
+        stroke: INK,
+        fill: PAPER,
+        fillStyle: 'solid',
+      }),
+      ...(fillH > 0
+        ? [
+            ctx.rc.rectangle(-14, totalH - fillH + 2, 28, Math.max(4, fillH - 4), {
+              seed: seed + 1,
+              strokeWidth: 0,
+              stroke: 'none',
+              fill: FLOOR_COLOURS[1],
+              fillStyle: 'hachure',
+              hachureGap: 4,
+            }),
+          ]
+        : []),
+    ]),
+  );
+  ctx.stage.add('limit_bar', g, 'props');
+}
+
+function ensureFieldScene(ctx: Ctx, limit: number, sacks: number, withWorks = false): void {
+  if (!ctx.stage.getPeep('farmer')) {
+    const farmer = createPeep(ctx.rc, {
+      x: 130,
+      y: 350,
+      prop: 'farmer',
+      onTap: () => farmer.react('hop'),
+    });
+    ctx.stage.addPeep('farmer', farmer, 'farmer');
+  }
+  if (!ctx.stage.get('field')) {
+    const field = svgEl('g', { transform: 'translate(220 265)', style: 'cursor:pointer' });
+    field.appendChild(propField(ctx.rc, 250, 105));
+    ctx.stage.add('field', field, 'props');
+  }
+  if (withWorks && !ctx.stage.get('works')) {
+    const works = svgEl('g', { transform: 'translate(585 350)' });
+    works.appendChild(propWorks(ctx.rc, 'gas'));
+    ctx.stage.add('works', works, 'props');
+  }
+  drawLimitBar(ctx, 515, 190, sacks, limit, 40);
+}
+
+export const c1Slides: Slide[] = [
+  {
+    id: 'c1_field',
+    chapter: 1,
+    async enter(ctx) {
+      ctx.stage.clear();
+      ctx.say.top('c1_field_top');
+      ctx.say.bottom('c1_field_bottom');
+
+      const baseLim = ctx.kernel.fieldLimit(false);
+      ctx.recordKernel('fieldLimit', baseLim);
+      let taps = 0;
+
+      ensureFieldScene(ctx, baseLim, 0, false);
+      const countEl = ctx.ui.readout(
+        formatWord('c1_field_count', { sacks: 0, limit: baseLim }),
+        'field-count',
+      );
+
+      const stacksG = svgEl('g');
+      ctx.stage.add('sacks', stacksG, 'props');
+
+      const doHarvest = () => {
+        taps++;
+        const s = ctx.kernel.harvest(taps, baseLim);
+        ctx.recordKernel('harvest', s);
+        drawLimitBar(ctx, 515, 190, s, baseLim, 40);
+        countEl.textContent = formatWord('c1_field_count', { sacks: s, limit: baseLim });
+
+        if (taps <= baseLim) {
+          ctx.sfx.play('plink', 0.9 + s * 0.03);
+          const sack = propSack(ctx.rc, FLOOR_COLOURS[1], 0.65);
+          const sx = 240 + ((s - 1) % 5) * 32;
+          const sy = 425 - Math.floor((s - 1) / 5) * 24;
+          sack.setAttribute('transform', `translate(${sx} ${sy}) scale(0.65)`);
+          stacksG.appendChild(sack);
+          ctx.stage.getPeep('farmer')?.react('hop');
+          if (s === baseLim) {
+            tapBtn.el.remove();
+            ctx.say.bottom('c1_field_limit');
+            ctx.next();
+          }
+        } else {
+          ctx.sfx.play('thud');
+        }
+      };
+
+      ctx.stage.get('field')?.addEventListener('click', doHarvest);
+      const tapBtn = ctx.ui.btn('c1_field_bottom', doHarvest, 'harvest-tap');
+    },
+  },
+  {
+    id: 'c1_work',
+    chapter: 1,
+    async enter(ctx) {
+      const baseLim = ctx.kernel.fieldLimit(false);
+      ensureFieldScene(ctx, baseLim, baseLim, false);
+      ctx.say.top('c1_field_limit');
+      ctx.say.bottom('c1_work_q');
+
+      let wasted = 0;
+      const wastedEl = ctx.ui.readout('', 'wasted-taps');
+      wastedEl.style.display = 'none';
+
+      let answered = false;
+      const handleFieldTap = () => {
+        if (!answered) return;
+        wasted++;
+        ctx.sfx.play('thud');
+        ctx.stage.getPeep('farmer')?.react('shake');
+        wastedEl.textContent = formatWord('c1_work_wasted', { n: wasted });
+      };
+      ctx.stage.get('field')?.addEventListener('click', handleFieldTap);
+
+      const bet = ctx.ui.bet({
+        betId: 'c1_work',
+        scored: true,
+        options: [
+          { id: 'twice', labelId: 'c1_work_o_twice' },
+          { id: 'bit', labelId: 'c1_work_o_bit' },
+          { id: 'none', labelId: 'c1_work_o_none' },
+        ],
+        onChoose: async (opt) => {
+          answered = true;
+          ctx.say.bottom(`c1_work_r_${opt}` as keyof typeof words);
+          await ctx.wait(400);
+          bet.reveal();
+          ctx.say.bottom('c1_work_after');
+          wastedEl.style.display = '';
+          wastedEl.textContent = formatWord('c1_work_wasted', { n: wasted });
+          ctx.ui.btn('c1_field_bottom', handleFieldTap, 'wasted-tap');
+          ctx.ui.next('c1_work_btn');
+        },
+      });
+    },
+  },
+  {
+    id: 'c1_recipe',
+    chapter: 1,
+    async enter(ctx) {
+      const baseLim = ctx.kernel.fieldLimit(false);
+      const richLim = ctx.kernel.fieldLimit(true, 1);
+      ctx.recordKernel('fieldLimit', richLim);
+      ensureFieldScene(ctx, baseLim, baseLim, false);
+      ctx.say.top('c1_recipe_top');
+      ctx.say.bottom('c1_recipe_bottom');
+
+      const countEl = ctx.ui.readout(
+        formatWord('c1_field_count', { sacks: baseLim, limit: baseLim }),
+        'recipe-count',
+      );
+
+      let currentSacks = baseLim;
+      const useBtn = ctx.ui.btn('c1_recipe_do', () => {
+        useBtn.el.remove();
+        ctx.sfx.play('pop');
+        ensureFieldScene(ctx, richLim, currentSacks, true);
+        drawLimitBar(ctx, 515, 190, currentSacks, richLim, 40);
+        countEl.textContent = formatWord('c1_field_count', { sacks: currentSacks, limit: richLim });
+
+        const holdBtn = ctx.ui.hold({
+          name: 'harvest',
+          label: words.c1_recipe_hold,
+          durationMs: 1200,
+          onProgress: (p) => {
+            currentSacks = ctx.kernel.harvest(baseLim + Math.round((richLim - baseLim) * p), richLim);
+            drawLimitBar(ctx, 515, 190, currentSacks, richLim, 40);
+            countEl.textContent = formatWord('c1_field_count', { sacks: currentSacks, limit: richLim });
+          },
+          onDone: () => {
+            holdBtn.el.disabled = true;
+            ctx.stage.getPeep('farmer')?.react('hop');
+            ctx.say.bottom('c1_recipe_after');
+            ctx.ui.next('c1_recipe_btn');
+          },
+        });
+      }, 'use-recipe');
+    },
+  },
+  {
+    id: 'c1_valve',
+    chapter: 1,
+    async enter(ctx) {
+      const richLim = ctx.kernel.fieldLimit(true, 1);
+      ensureFieldScene(ctx, richLim, richLim, true);
+      ctx.say.top('c1_valve_top');
+      ctx.say.bottom('c1_valve_bottom');
+
+      const valve = propValve(ctx.rc);
+      const valveWrap = svgEl('g', { transform: 'translate(680 265)' }, valve.g);
+      ctx.stage.add('valve', valveWrap, 'props');
+
+      const stops = [1, 0.75, 0.5, 0.25, 0];
+      const readout = ctx.ui.readout(
+        formatWord('c1_valve_readout', { n: richLim }),
+        'valve-readout',
+      );
+
+      let completed = false;
+      ctx.ui.dial({
+        name: 'gas',
+        labelText: words.c1_valve_label,
+        floor: 1,
+        stops: stops.map((g) => ({ value: g, label: `${Math.round(g * 100)}%` })),
+        initialIndex: 0,
+        onChange: (stop) => {
+          const lim = ctx.kernel.fieldLimit(true, stop.value);
+          ctx.recordKernel('fieldLimit', lim);
+          valve.wheel.setAttribute('transform', `rotate(${Math.round((1 - stop.value) * -180)})`);
+          drawLimitBar(ctx, 515, 190, lim, lim, 40);
+          readout.textContent = formatWord('c1_valve_readout', { n: lim });
+          if (stop.value <= 0.25 && !completed) {
+            completed = true;
+            ctx.say.bottom('c1_valve_after');
+            ctx.ui.next('c1_valve_btn');
+          }
+        },
+      });
+    },
+  },
+  {
+    id: 'c1_crank',
+    chapter: 1,
+    async enter(ctx) {
+      ctx.stage.clear();
+      ctx.say.top('c1_crank_q');
+      ctx.say.bottom('c1_crank_do');
+
+      const bet = ctx.ui.bet({
+        betId: 'c1_crank',
+        scored: true,
+        options: [
+          { id: '30s', labelId: 'c1_crank_o_30s' },
+          { id: '3m', labelId: 'c1_crank_o_3m' },
+          { id: '25m', labelId: 'c1_crank_o_25m' },
+        ],
+        onChoose: (opt) => {
+          ctx.say.bottom(`c1_crank_r_${opt}` as keyof typeof words);
+          bet.reveal();
+          startCrankToy();
+        },
+      });
+
+      const startCrankToy = () => {
+        const crank = propCrank(ctx.rc);
+        const crankWrap = svgEl('g', { transform: 'translate(260 270)', style: 'cursor:grab' }, crank.g);
+        const toasterWrap = svgEl('g', { transform: 'translate(540 285)' });
+        toasterWrap.appendChild(propToaster(ctx.rc, { colour: FLOOR_COLOURS[1] }));
+        const wire = svgEl('path', {
+          d: 'M 296 270 C 370 270, 420 285, 504 285',
+          fill: 'none',
+          stroke: INK,
+          'stroke-width': 2.5,
+        });
+        ctx.stage.add('crank_wire', wire, 'links');
+        ctx.stage.add('crank', crankWrap, 'props');
+        ctx.stage.add('crank_toaster', toasterWrap, 'props');
+
+        const meter = ctx.ui.readout(
+          formatWord('c1_crank_meter', { wh: '0.00' }),
+          'crank-meter',
+        );
+
+        let crankSeconds = 0;
+        let angleDeg = 0;
+        let unlockedDiesel = false;
+        let usedDiesel = false;
+
+        const addWork = (secs: number, degDelta: number) => {
+          if (usedDiesel) return;
+          crankSeconds += secs;
+          angleDeg = (angleDeg + degDelta) % 360;
+          crank.arm.setAttribute('transform', `rotate(${angleDeg.toFixed(0)})`);
+          const wh = ctx.kernel.crankWh(crankSeconds);
+          ctx.recordKernel('crankWh', Number(wh.toFixed(2)));
+          meter.textContent = formatWord('c1_crank_meter', { wh: wh.toFixed(2) });
+          ctx.sfx.play('tick', 0.8 + (angleDeg / 360) * 0.4);
+
+          if (crankSeconds >= 10 && !unlockedDiesel) {
+            unlockedDiesel = true;
+            ctx.say.bottom('c1_crank_ten');
+            const dieselBtn = ctx.ui.btn('c1_crank_diesel', () => {
+              if (usedDiesel) return;
+              usedDiesel = true;
+              dieselBtn.el.remove();
+              mashBtn.el.remove();
+              ctx.sfx.play('ding');
+              const spoon = svgEl('g', { transform: 'translate(400 200)' }, propSpoon(ctx.rc));
+              ctx.stage.add('diesel_spoon', spoon, 'fx');
+              meter.textContent = formatWord('c1_crank_meter', { wh: String(ctx.kernel.CRANK.toastWh) });
+              toasterWrap.textContent = '';
+              toasterWrap.appendChild(propToaster(ctx.rc, { colour: FLOOR_COLOURS[2] }));
+              ctx.say.bottom('c1_crank_after');
+              ctx.ui.next('c1_crank_btn');
+            }, 'burn-diesel');
+          }
+        };
+
+        const mashBtn = ctx.ui.btn('c1_crank_mash', () => addWork(2.5, 90), 'crank-mash');
+
+        let dragging = false;
+        let lastAngle = 0;
+        crankWrap.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
+          lastAngle = Math.atan2(p.y - 270, p.x - 260);
+        });
+        window.addEventListener(
+          'pointermove',
+          (e) => {
+            if (!dragging) return;
+            const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
+            const cur = Math.atan2(p.y - 270, p.x - 260);
+            let diff = cur - lastAngle;
+            if (diff > Math.PI) diff -= Math.PI * 2;
+            if (diff < -Math.PI) diff += Math.PI * 2;
+            lastAngle = cur;
+            addWork(Math.abs(diff) * 1.8, (diff * 180) / Math.PI);
+          },
+          { signal: ctx.signal },
+        );
+        window.addEventListener(
+          'pointerup',
+          () => {
+            dragging = false;
+          },
+          { signal: ctx.signal },
+        );
+      };
+    },
+  },
+  {
+    id: 'c1_wrap',
+    chapter: 1,
+    async enter(ctx) {
+      ctx.stage.clear();
+      ctx.say.top('c1_wrap_top');
+      ctx.say.bottom('ui_stamp');
+
+      // Rubber stamp & pad
+      const pad = svgEl('g', { transform: 'translate(400 130)' });
+      pad.appendChild(
+        sketch((seed, mult) => [
+          ctx.rc.rectangle(-64, -22, 128, 34, { seed, strokeWidth: 2.2 * mult, stroke: INK, fill: FLOOR_COLOURS[1], fillStyle: 'hachure', hachureGap: 4 }),
+          ctx.rc.rectangle(-42, -56, 84, 34, { seed, strokeWidth: 2.2 * mult, stroke: INK, fill: PAPER, fillStyle: 'solid' }),
+        ]),
+      );
+      ctx.stage.add('stamp_pad', pad, 'props');
+
+      const linesList = document.createElement('div');
+      linesList.className = 'controls-area';
+      ctx.ui.add(linesList);
+
+      const stampIds = ['c1_wrap_1', 'c1_wrap_2', 'c1_wrap_3'] as const;
+      let count = 0;
+
+      const stampNext = async () => {
+        if (count >= 3) return;
+        const id = stampIds[count]!;
+        count++;
+        ctx.sfx.play('stamp');
+        const line = document.createElement('div');
+        line.className = 'words-bottom';
+        line.appendChild(renderWords(id));
+        linesList.appendChild(line);
+
+        if (count === 3) {
+          stampBtn.el.remove();
+          ctx.say.top('c1_wrap_bottom');
+          await ctx.ui.placeFloor(1, 'c1_wrap_btn');
+        }
+      };
+
+      const stampBtn = ctx.ui.btn('ui_stamp', () => void stampNext(), 'stamp-btn');
+      pad.style.cursor = 'pointer';
+      pad.addEventListener('click', () => void stampNext());
+    },
+  },
+];
