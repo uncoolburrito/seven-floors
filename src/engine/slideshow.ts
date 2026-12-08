@@ -173,7 +173,20 @@ export class Slideshow {
     this.bottomEl.textContent = '';
 
     sfx.setSuppressed(slide.id === 'c9_quiet');
-    store.setSlide(slide.id, slide.chapter);
+    if (slide.id !== 'c0_title') {
+      store.setSlide(slide.id, slide.chapter);
+      if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('slide', slide.id);
+        window.history.replaceState(null, '', url.toString());
+      }
+    } else if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('slide')) {
+        url.searchParams.delete('slide');
+        window.history.replaceState(null, '', url.toString());
+      }
+    }
     this.hud.setChapter(slide.chapter);
 
     const aria = ariaLabels[slide.id] ?? words.c0_title;

@@ -38,3 +38,19 @@ test('no horizontal overflow at 390x844 mobile on title and sketchbook', async (
   const over3 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(over3).toBe(false);
 });
+
+test('saves progress in localStorage and resumes cleanly on reload or revisit', async ({ page }) => {
+  await page.goto('/world/?slide=c4_alone&fast=1');
+  await expect(page.getByTestId('pin-step-btn')).toBeVisible();
+
+  // Reloading keeps exact slide via ?slide= sync
+  await page.reload();
+  await expect(page.getByTestId('pin-step-btn')).toBeVisible();
+
+  // Revisiting bare /world/ offers "pick up where you left off" and jumps back to c4_alone
+  await page.goto('/world/?fast=1');
+  const cont = page.getByTestId('continue-game');
+  await expect(cont).toBeVisible();
+  await cont.click();
+  await expect(page.getByTestId('pin-step-btn')).toBeVisible();
+});
