@@ -54,3 +54,23 @@ test('saves progress in localStorage and resumes cleanly on reload or revisit', 
   await cont.click();
   await expect(page.getByTestId('pin-step-btn')).toBeVisible();
 });
+
+test('building HUD reveals unlocked floor titles on hover without spoiling unreached floors', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/world/?slide=c6_raid&fast=1');
+
+  const f3 = page.locator('.hud-building-svg rect[aria-label="Floor 3: Know-how"]');
+  await expect(f3).toBeVisible();
+  await f3.hover();
+  const tip = page.getByTestId('hud-tooltip');
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText('Floor 3: Know-how');
+
+  // Unreached Floor 7 must not have an interactive label or reveal its title on hover
+  await expect(page.locator('.hud-building-svg rect[aria-label*="Belief"]')).toHaveCount(0);
+  const svgBox = await page.locator('.hud-building-svg').boundingBox();
+  expect(svgBox).not.toBeNull();
+  // Floor 7 sits at y ≈ 20..30 inside viewBox 240x112 (rendered 260x122)
+  await page.mouse.move(svgBox!.x + svgBox!.width / 2, svgBox!.y + (25 / 112) * svgBox!.height);
+  await expect(tip).toBeHidden();
+});

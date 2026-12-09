@@ -475,12 +475,61 @@ html, body {
 
 /* Building HUD */
 .building-hud {
+  position: relative;
   margin-top: auto;
   padding-top: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
+}
+
+.hud-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  transform: translate(-50%, 4px);
+  padding: 5px 11px 5px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-left: 4px solid var(--tip-accent, var(--ink));
+  border-radius: 3px 8px 8px 3px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 120ms ease, transform 120ms ease, visibility 0s linear 120ms;
+  box-shadow: 0 2px 0 rgba(43, 43, 43, 0.1);
+  z-index: 30;
+}
+
+.hud-tooltip[data-mode='side'] {
+  bottom: auto;
+  left: calc(50% + 48px);
+  transform: translate(0, -50%);
+}
+
+.hud-tooltip.is-visible {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 120ms ease, transform 120ms ease, visibility 0s;
+}
+
+.hud-tooltip:not([data-mode='side']).is-visible {
+  transform: translate(-50%, 0);
+}
+
+.hud-floor-group rect[role='button']:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 2px;
+}
+
+.hud-floor-group:hover {
+  filter: brightness(0.95);
 }
 
 .building-nav {
