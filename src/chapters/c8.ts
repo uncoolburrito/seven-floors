@@ -22,13 +22,32 @@ export const c8Slides: Slide[] = [
         'c8_loop_7', 'c8_loop_8', 'c8_loop_9',
       ];
       const lblEls: SVGTextElement[] = [];
-      const cx = 230;
-      const cy = 225;
+      const cx = 225;
+      const cy = 240;
+      const ring = sketch((seed, mult) =>
+        ctx.rc.ellipse(cx, cy, 146, 232, {
+          seed,
+          stroke: SOFT_INK,
+          strokeWidth: 1.8 * mult,
+          strokeLineDash: [6, 5],
+        }),
+      );
+      ctx.stage.add('loop_ring', ring, 'links');
+
       loopIds.forEach((id, i) => {
         const a = (i / 9) * Math.PI * 2 - Math.PI / 2;
-        const x = cx + Math.cos(a) * 155;
-        const y = cy + Math.sin(a) * 155;
-        const txt = svgEl('text', { x, y, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 600, fill: SOFT_INK });
+        const x = i === 0 ? cx : cx + Math.cos(a) * 88;
+        const y = i === 0 ? 84 : cy + Math.sin(a) * 148;
+        const anchor = i === 0 ? 'middle' : i <= 4 ? 'start' : 'end';
+        const txt = svgEl('text', {
+          x: x.toFixed(1),
+          y: y.toFixed(1),
+          'text-anchor': anchor,
+          'dominant-baseline': 'middle',
+          'font-size': 19,
+          'font-weight': 600,
+          fill: SOFT_INK,
+        });
         txt.textContent = words[id];
         ctx.stage.add(`loop_lbl_${i}`, txt, 'props');
         lblEls.push(txt);
@@ -39,7 +58,7 @@ export const c8Slides: Slide[] = [
       const chart = createHoldChart(
         ctx.rc,
         run.map((p) => ({ x: p.season, y: p.limit })),
-        { x: 440, y: 80, width: 320, height: 290, yLabel: words.c8_loop_axis, colour: INK },
+        { x: 525, y: 80, width: 245, height: 290, yLabel: words.c8_loop_axis, colour: INK },
       );
       chart.setProgress(0.02);
       ctx.stage.add('loop_chart', chart.g, 'props');
