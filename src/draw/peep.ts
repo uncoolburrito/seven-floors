@@ -111,14 +111,6 @@ export function createPeep(rc: RoughSVG, opts: PeepOptions): PeepHandle {
     class: 'peep',
     transform: `translate(${curX} ${curY}) scale(${baseScale})`,
   });
-  if (opts.onTap) {
-    g.style.cursor = 'pointer';
-    g.addEventListener('click', (e) => {
-      e.stopPropagation();
-      opts.onTap?.();
-    });
-  }
-
   const inner = svgEl('g', {
     class: 'peep-inner',
     transform: `scale(${wBias} ${hBias})`,
@@ -126,6 +118,24 @@ export function createPeep(rc: RoughSVG, opts: PeepOptions): PeepHandle {
   const breathHost = svgEl('g', { class: 'peep-breath' });
   inner.appendChild(breathHost);
   g.appendChild(inner);
+
+  if (opts.onTap) {
+    g.style.cursor = 'pointer';
+    g.appendChild(
+      svgEl('rect', {
+        x: -24,
+        y: -42,
+        width: 48,
+        height: 58,
+        fill: 'transparent',
+        'pointer-events': 'all',
+      }),
+    );
+    g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      opts.onTap?.();
+    });
+  }
 
   const bodyHost = svgEl('g');
   const faceHost = svgEl('g');

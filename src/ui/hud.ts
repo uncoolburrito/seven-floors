@@ -255,6 +255,7 @@ export class HudView {
       label: string,
     ) => {
       hit.setAttribute('aria-label', label);
+      hit.setAttribute('pointer-events', 'all');
       hit.addEventListener('click', () => this.onJump(ch));
       hit.addEventListener('keydown', (e: Event) => {
         const ke = e as KeyboardEvent;

@@ -74,3 +74,17 @@ test('building HUD reveals unlocked floor titles on hover without spoiling unrea
   await page.mouse.move(svgBox!.x + svgBox!.width / 2, svgBox!.y + (25 / 112) * svgBox!.height);
   await expect(tip).toBeHidden();
 });
+
+test('hollow and gapped stage SVG targets accept real mouse clicks mid-boil', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/world/?slide=c0_q');
+  const lot = page.getByTestId('tap-lot');
+  const box = await lot.boundingBox();
+  expect(box).not.toBeNull();
+  // Real mouse press overlapping 140ms line-boil cadence inside the hollow center of empty_lot
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(160);
+  await page.mouse.up();
+  await expect(page.getByTestId('next')).toBeVisible({ timeout: 5000 });
+});

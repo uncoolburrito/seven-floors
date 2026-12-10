@@ -190,10 +190,42 @@ export function makeInteractive(el: SVGElement, opts: InteractiveStageOptions): 
   el.setAttribute('aria-label', opts.ariaLabel);
   if (opts.testId) el.setAttribute('data-testid', opts.testId);
 
-  if (!el.querySelector(':scope > .stage-interactive-inner')) {
-    const inner = svgEl('g', { class: 'stage-interactive-inner' });
+  let inner = el.querySelector(':scope > .stage-interactive-inner') as SVGGElement | null;
+  if (!inner) {
+    inner = svgEl('g', { class: 'stage-interactive-inner' });
     while (el.firstChild) inner.appendChild(el.firstChild);
     el.appendChild(inner);
+  }
+
+  let hitRect = el.querySelector(':scope > .stage-hit-overlay') as SVGRectElement | null;
+  if (!hitRect) {
+    hitRect = svgEl('rect', {
+      class: 'stage-hit-overlay',
+      fill: 'transparent',
+      stroke: 'none',
+      'pointer-events': 'all',
+    });
+    el.appendChild(hitRect);
+  }
+
+  const syncHitBox = () => {
+    if (!el.isConnected || !inner || !hitRect) return;
+    try {
+      const b = inner.getBBox();
+      if (b.width > 0 || b.height > 0) {
+        const pad = 10;
+        hitRect.setAttribute('x', String(b.x - pad));
+        hitRect.setAttribute('y', String(b.y - pad));
+        hitRect.setAttribute('width', String(Math.max(24, b.width + pad * 2)));
+        hitRect.setAttribute('height', String(Math.max(24, b.height + pad * 2)));
+      }
+    } catch {
+      // Ignore if element is not yet rendered
+    }
+  };
+  syncHitBox();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(syncHitBox);
   }
 
   el.addEventListener('click', opts.onActivate, { signal: opts.signal });
@@ -215,4 +247,5 @@ export function disableInteractive(el: SVGElement | undefined): void {
   el.classList.remove('stage-interactive');
   el.removeAttribute('tabindex');
   el.removeAttribute('role');
+  el.querySelector(':scope > .stage-hit-overlay')?.remove();
 }

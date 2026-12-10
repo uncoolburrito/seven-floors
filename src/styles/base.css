@@ -218,7 +218,6 @@ html, body {
 .stage-interactive {
   cursor: pointer;
   outline: none;
-  pointer-events: bounding-box;
 }
 
 .stage-interactive > .stage-interactive-inner {

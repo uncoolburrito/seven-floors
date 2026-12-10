@@ -283,7 +283,8 @@ export const c1Slides: Slide[] = [
 
       const startCrankToy = () => {
         const crank = propCrank(ctx.rc);
-        const crankWrap = svgEl('g', { transform: 'translate(290 275) scale(1.35)', style: 'cursor:grab' }, crank.g);
+        const crankHit = svgEl('circle', { cx: 0, cy: 0, r: 72, fill: 'transparent', 'pointer-events': 'all' });
+        const crankWrap = svgEl('g', { transform: 'translate(290 275) scale(1.35)', style: 'cursor:grab' }, crankHit, crank.g);
         const toasterWrap = svgEl('g', { transform: 'translate(585 295) scale(1.45)' });
         toasterWrap.appendChild(propToaster(ctx.rc, { colour: FLOOR_COLOURS[1] }));
         const wire = svgEl('path', {
