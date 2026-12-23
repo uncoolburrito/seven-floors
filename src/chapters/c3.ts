@@ -283,7 +283,6 @@ export const c3Slides: Slide[] = [
           { id: 'same', labelId: 'c3_size_o_same' },
         ],
         onChoose: async (opt) => {
-          bet.setReaction(formatWord(`c3_size_r_${opt}` as keyof typeof words));
           for (let step = 1; step <= 10; step++) {
             await ctx.wait(220);
             if (ctx.signal.aborted) return;
@@ -291,6 +290,7 @@ export const c3Slides: Slide[] = [
             resEl.textContent = formatWord('c3_size_result', { a: cNow[0]!, b: cNow[1]!, c: cNow[2]! });
             ctx.sfx.play('tick', 0.85 + step * 0.05);
           }
+          bet.setReaction(formatWord(`c3_size_r_${opt}` as keyof typeof words));
           bet.reveal();
           ctx.say.after('c3_size_after');
           ctx.ui.next('c3_size_btn');

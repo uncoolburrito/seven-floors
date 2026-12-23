@@ -13,7 +13,7 @@ Specified in `docs/HANDOFF-v2.md`. v1's log is below and is not to be edited.
 
 | Milestone | State | Gate |
 |---|---|---|
-| V0: an afternoon on v1 (optional) | not started | |
+| V0: an afternoon on v1 (optional) | done (4e855d7, a886002, next commit) | owner puts live for Gate A |
 | Gate A: five people play v1 | waiting for the owner | must pass before V2 starts |
 | V1: the frame and the skeleton | not started | B: the owner compares it with `docs/frame-reference.html` |
 | V2: the pile, chapter 0 and floor 1 | not started | the owner plays floor 1 |
@@ -30,7 +30,8 @@ Specified in `docs/HANDOFF-v2.md`. v1's log is below and is not to be edited.
 
 ## Done
 
-- Nothing yet.
+- V0 (on v1): moved Continue directly under words on `>= 960px`, added Space/Enter/ArrowRight continue and focus routing (`4e855d7`); stripped 21 decorative peep `onTap` cursors and disabled dead stage targets on exit in `c1_field`, `c1_work`, `c1_wrap`, `c4_break`, `c9_which`, `c9_big` (`a886002`); delayed bet reactions until after simulations in `c1_crank`, `c3_size`, `c4_split`, `c6_take`, slowed `c5_cheat` (600ms/350ms + 350ms/wave gossip), `c5_run` (beat 5.6 timings), and `c6_sheriff` (10 seasons, 600ms/350ms), and changed `c1_crank` to 10 real seconds of active cranking or holding. All checks pass (typecheck, words, audit, ids, 127 unit tests, build, 68 Playwright tests passing across Chromium, Firefox, WebKit).
+- Committed v2 pack + `docs/frame-reference.html` phone-rail spacing fix (`033a2f9`).
 
 ## Next
 

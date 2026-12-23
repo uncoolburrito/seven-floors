@@ -92,9 +92,10 @@ export const c5Slides: Slide[] = [
           const cheatSeries = ctx.kernel.cheatHaulBySeason(30);
           const honestFinal = ctx.kernel.honestHaul();
           ctx.recordKernel('cheatHaulBySeason', cheatSeries);
+          const waves = ctx.kernel.hopsFrom(n, ctx.kernel.ringLinks(n, 3), 1);
 
           for (let s = 0; s < cheatSeries.length; s++) {
-            await ctx.wait(280);
+            await ctx.wait(s < 2 ? 600 : 350);
             if (ctx.signal.aborted) return;
             const cVal = Math.round(cheatSeries[s]!);
             const hVal = (s + 1) * ctx.kernel.TRADE.honest;
@@ -102,9 +103,15 @@ export const c5Slides: Slide[] = [
             resultEl.textContent = formatWord('c5_cheat_result', { a: cVal, b: hVal });
             ctx.sfx.play('tick', 0.9 + s * 0.03);
             if (s === 0) {
-              // Gossip spread
-              for (let j = 1; j < n; j++) peeps[j]?.setState('crossed');
-              ctx.sfx.play('pop');
+              // Gossip spreads hop by hop along the ring (350 ms per wave)
+              for (const wave of waves) {
+                if (ctx.signal.aborted) return;
+                for (const idx of wave) {
+                  if (idx !== 0) peeps[idx]?.setState('crossed');
+                }
+                ctx.sfx.play('pop');
+                await ctx.wait(350);
+              }
             }
           }
           resultEl.textContent = formatWord('c5_cheat_result', {
@@ -368,24 +375,60 @@ export const c5Slides: Slide[] = [
           const res = ctx.kernel.bankRun({ playerJoins });
           ctx.recordKernel('bankRun', res);
 
-          ctx.say.bottom('c5_run_bubble');
-          for (let step = 0; step < Math.min(res.queue.length, 6); step++) {
-            const p = queuePeeps[step];
-            if (p) {
-              p.setXY(335 + step * 36, 300);
-              p.react('hop');
-              if (step < 2) {
-                void travelAlong(ctx.stage.fxLayer, ctx.rc, 220, 240, 335 + step * 36, 280, 'coin', 180, ctx.signal);
-              }
-            }
-            ctx.sfx.play('tick', 0.9 + step * 0.04);
-            await ctx.wait(190);
+          // Beat 5.6 timings: nervous villager at 0s (paid 1.6s), bubble at 2.4s, next at 3.2s,
+          // then gap starts at 1000ms * 0.8 each down to 120ms; crowd rushes in 800ms after shutter.
+          const nervous = queuePeeps[0];
+          if (nervous) {
+            nervous.setXY(335, 300);
+            nervous.react('hop');
           }
-          queuePeeps.slice(2).forEach((p) => p.setState('sad'));
+          await ctx.wait(1600);
+          if (ctx.signal.aborted) return;
+          void travelAlong(ctx.stage.fxLayer, ctx.rc, 220, 240, 335, 280, 'coin', 320, ctx.signal);
+          ctx.sfx.play('tick', 0.9);
+
+          await ctx.wait(800);
+          if (ctx.signal.aborted) return;
+          ctx.say.bottom('c5_run_bubble');
+
+          await ctx.wait(800);
+          if (ctx.signal.aborted) return;
+          const second = queuePeeps[1];
+          if (second) {
+            second.setXY(371, 300);
+            second.react('hop');
+            void travelAlong(ctx.stage.fxLayer, ctx.rc, 220, 240, 371, 280, 'coin', 320, ctx.signal);
+          }
+          ctx.sfx.play('tick', 0.94);
+
+          let gap = 1000;
+          await ctx.wait(gap);
+          if (ctx.signal.aborted) return;
+          const third = queuePeeps[2];
+          if (third) {
+            third.setXY(407, 300);
+            third.react('hop');
+          }
+          ctx.sfx.play('tick', 0.98);
+
           bank.textContent = '';
           bank.appendChild(propBank(ctx.rc, true));
           closedTxt.textContent = words.c5_run_closed;
           ctx.sfx.play('thud');
+
+          const rest = Math.min(res.queue.length, queuePeeps.length);
+          for (let step = 3; step < rest; step++) {
+            gap = Math.max(120, Math.round(gap * 0.8));
+            await ctx.wait(Math.min(gap, 220));
+            if (ctx.signal.aborted) return;
+            const p = queuePeeps[step];
+            if (p) {
+              p.setXY(335 + Math.min(step, 5) * 36, 300 + (step >= 6 ? 48 : 0));
+              p.setState('sad');
+            }
+            ctx.sfx.play('tick', 1.0 + Math.min(step, 6) * 0.03);
+          }
+          queuePeeps.slice(2).forEach((p) => p.setState('sad'));
 
           ctx.say.clearBottom();
           ctx.say.after(playerJoins ? 'c5_run_r_line' : 'c5_run_r_leave');

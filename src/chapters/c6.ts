@@ -86,6 +86,8 @@ export const c6Slides: Slide[] = [
         ctx.stage.add('take_bars', g, 'props');
       };
 
+      let chosenOpt = '';
+      let reactionShown = false;
       const bet = ctx.ui.bet({
         betId: 'c6_take',
         scored: true,
@@ -95,7 +97,7 @@ export const c6Slides: Slide[] = [
           { id: 'tenth', labelId: 'c6_take_o_tenth' },
         ],
         onChoose: (opt) => {
-          bet.setReaction(formatWord(`c6_take_r_${opt}` as keyof typeof words));
+          chosenOpt = opt;
           const startIdx = opt === 'all' ? 10 : opt === 'third' ? 3 : 1;
           showDial(startIdx);
         },
@@ -131,6 +133,10 @@ export const c6Slides: Slide[] = [
           drawBars(hRound, vRound);
           haulOut.textContent = formatWord('c6_take_haul', { n: hRound });
           vilOut.textContent = formatWord('c6_take_village', { n: vRound });
+          if (!reactionShown && chosenOpt) {
+            reactionShown = true;
+            bet.setReaction(formatWord(`c6_take_r_${chosenOpt}` as keyof typeof words));
+          }
           bet.reveal();
           runs++;
           if (runs === 1) {
@@ -170,14 +176,20 @@ export const c6Slides: Slide[] = [
       const resEl = ctx.ui.readout('', 'sheriff-result');
       const runBtn = ctx.ui.btn('c6_sheriff_run', async () => {
         runBtn.el.disabled = true;
-        for (let i = 0; i < 4; i++) {
-          await travelAlong(ctx.stage.fxLayer, ctx.rc, 190, 255, 450, 235, 'fine', 140, ctx.signal);
-          ctx.sfx.play('stamp');
+        const series = ctx.kernel.cheatHaulBySeason(10000, true);
+        const honestFinal = ctx.kernel.honestHaul();
+        for (let s = 0; s < series.length; s++) {
+          const cNow = Math.round(series[s]!);
+          const hNow = (s + 1) * ctx.kernel.TRADE.honest;
+          void travelAlong(ctx.stage.fxLayer, ctx.rc, 190, 255, 450, 235, 'fine', s < 2 ? 420 : 300, ctx.signal);
+          ctx.sfx.play('stamp', 0.92 + s * 0.02);
+          resEl.textContent = formatWord('c6_sheriff_result', { a: cNow, b: hNow });
+          await ctx.wait(s < 2 ? 600 : 350);
+          if (ctx.signal.aborted) return;
         }
         const cheat = Math.round(ctx.kernel.cheatHaul(10000, true));
-        const honest = ctx.kernel.honestHaul();
-        ctx.recordKernel('cheatHaul_sheriff', { cheat, honest });
-        resEl.textContent = formatWord('c6_sheriff_result', { a: cheat, b: honest });
+        ctx.recordKernel('cheatHaul_sheriff', { cheat, honest: honestFinal });
+        resEl.textContent = formatWord('c6_sheriff_result', { a: cheat, b: honestFinal });
         ctx.say.clearBottom();
         ctx.say.after('c6_sheriff_after');
         ctx.ui.next('c6_sheriff_btn');

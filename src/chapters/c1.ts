@@ -271,6 +271,7 @@ export const c1Slides: Slide[] = [
       const cranker = createPeep(ctx.rc, { x: 135, y: 310, scale: 1.5 });
       ctx.stage.addPeep('crank_peep', cranker);
 
+      let chosenOpt = '';
       const bet = ctx.ui.bet({
         betId: 'c1_crank',
         scored: true,
@@ -280,7 +281,7 @@ export const c1Slides: Slide[] = [
           { id: '25m', labelId: 'c1_crank_o_25m' },
         ],
         onChoose: (opt) => {
-          bet.setReaction(formatWord(`c1_crank_r_${opt}` as keyof typeof words));
+          chosenOpt = opt;
           ctx.say.bottom('c1_crank_do');
           startCrankToy();
         },
@@ -311,25 +312,39 @@ export const c1Slides: Slide[] = [
         let angleDeg = 0;
         let unlockedDiesel = false;
         let usedDiesel = false;
+        let lastTickAt = 0;
+        let holdRaf = 0;
+        let holdingBtn = false;
+        const speedMult = getFlags().fast ? 10 : 1;
 
         const addWork = (secs: number, degDelta: number) => {
-          if (usedDiesel) return;
+          if (usedDiesel || secs <= 0) return;
           crankSeconds += secs;
           angleDeg = (angleDeg + degDelta) % 360;
           crank.arm.setAttribute('transform', `rotate(${angleDeg.toFixed(0)})`);
           const wh = ctx.kernel.crankWh(crankSeconds);
           ctx.recordKernel('crankWh', Number(wh.toFixed(2)));
           meter.textContent = formatWord('c1_crank_meter', { wh: wh.toFixed(2) });
-          ctx.sfx.play('tick', 0.85 + (angleDeg / 360) * 0.3);
+          const now = performance.now();
+          if (now - lastTickAt > 180) {
+            lastTickAt = now;
+            ctx.sfx.play('tick', 0.85 + (angleDeg / 360) * 0.3);
+          }
 
           if (crankSeconds >= 10 && !unlockedDiesel) {
             unlockedDiesel = true;
+            if (chosenOpt) {
+              bet.setReaction(formatWord(`c1_crank_r_${chosenOpt}` as keyof typeof words));
+            }
             bet.reveal();
             ctx.say.clearBottom();
             ctx.say.after('c1_crank_ten');
             const dieselBtn = ctx.ui.btn('c1_crank_diesel', () => {
               if (usedDiesel) return;
               usedDiesel = true;
+              holdingBtn = false;
+              cancelAnimationFrame(holdRaf);
+              crankWrap.style.cursor = 'default';
               dieselBtn.el.remove();
               mashBtn.el.remove();
               ctx.sfx.play('ding');
@@ -344,27 +359,68 @@ export const c1Slides: Slide[] = [
           }
         };
 
-        const mashStep = getFlags().fast ? 2.5 : 0.5;
-        const mashBtn = ctx.ui.btn('c1_crank_mash', () => addWork(mashStep, 90), 'crank-mash');
+        const mashBtn = ctx.ui.btn('c1_crank_mash', () => {}, 'crank-mash');
+        const startHold = () => {
+          if (holdingBtn || usedDiesel) return;
+          holdingBtn = true;
+          let prev = performance.now();
+          const tick = (now: number) => {
+            if (!holdingBtn || usedDiesel || ctx.signal.aborted) {
+              holdingBtn = false;
+              return;
+            }
+            const dt = Math.min(0.15, Math.max(0, (now - prev) / 1000));
+            prev = now;
+            addWork(dt * speedMult, dt * 360);
+            holdRaf = requestAnimationFrame(tick);
+          };
+          holdRaf = requestAnimationFrame(tick);
+        };
+        const stopHold = () => {
+          holdingBtn = false;
+          cancelAnimationFrame(holdRaf);
+        };
+        mashBtn.el.addEventListener('pointerdown', (e) => { e.preventDefault(); startHold(); }, { signal: ctx.signal });
+        window.addEventListener('pointerup', stopHold, { signal: ctx.signal });
+        window.addEventListener('pointercancel', stopHold, { signal: ctx.signal });
+        mashBtn.el.addEventListener('keydown', (e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            startHold();
+          }
+        }, { signal: ctx.signal });
+        mashBtn.el.addEventListener('keyup', (e) => {
+          if (e.key === ' ' || e.key === 'Enter') stopHold();
+        }, { signal: ctx.signal });
+        mashBtn.el.addEventListener('blur', stopHold, { signal: ctx.signal });
+        ctx.signal.addEventListener('abort', stopHold, { once: true });
 
         let dragging = false;
         let lastAngle = 0;
+        let lastMoveAt = 0;
         crankWrap.addEventListener('pointerdown', (e) => {
+          if (usedDiesel) return;
           dragging = true;
           const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
           lastAngle = Math.atan2(p.y - 275, p.x - 290);
+          lastMoveAt = performance.now();
         });
         window.addEventListener(
           'pointermove',
           (e) => {
-            if (!dragging) return;
+            if (!dragging || usedDiesel) return;
             const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
             const cur = Math.atan2(p.y - 275, p.x - 290);
             let diff = cur - lastAngle;
             if (diff > Math.PI) diff -= Math.PI * 2;
             if (diff < -Math.PI) diff += Math.PI * 2;
             lastAngle = cur;
-            addWork(Math.abs(diff) * 1.4, (diff * 180) / Math.PI);
+            const now = performance.now();
+            const dt = Math.min(0.15, Math.max(0, (now - lastMoveAt) / 1000));
+            lastMoveAt = now;
+            if (Math.abs(diff) > 0.01) {
+              addWork(dt * speedMult, (diff * 180) / Math.PI);
+            }
           },
           { signal: ctx.signal },
         );

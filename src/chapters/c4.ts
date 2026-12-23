@@ -150,7 +150,6 @@ export const c4Slides: Slide[] = [
           { id: '48000', labelId: 'c4_split_o_48000' },
         ],
         onChoose: async (opt) => {
-          bet.setReaction(formatWord(`c4_split_r_${opt}` as keyof typeof words));
           const target = ctx.kernel.pinsPerDay(10, true);
           ctx.recordKernel('pinsPerDay', target);
 
@@ -164,6 +163,7 @@ export const c4Slides: Slide[] = [
             });
           }
           countEl.textContent = formatWord('c4_split_count', { n: ctx.formatWhole(target) });
+          bet.setReaction(formatWord(`c4_split_r_${opt}` as keyof typeof words));
           bet.reveal();
           ctx.say.after('c4_split_after');
           ctx.ui.next('c4_split_btn');

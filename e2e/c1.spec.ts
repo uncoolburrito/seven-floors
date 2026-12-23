@@ -29,8 +29,10 @@ test('chapter 1: stuff — field, valve 40..10, crank, floor placement', async (
   await page.getByTestId('next').click();
 
   await page.getByTestId('bet-25m').click();
-  for (let i = 0; i < 4; i++) await page.getByTestId('crank-mash').click();
-  await expect(page.getByTestId('burn-diesel')).toBeVisible();
+  const crankBtn = page.getByTestId('crank-mash');
+  await crankBtn.dispatchEvent('pointerdown');
+  await expect(page.getByTestId('burn-diesel')).toBeVisible({ timeout: 5000 });
+  await crankBtn.dispatchEvent('pointerup');
   await page.getByTestId('burn-diesel').click();
   await page.getByTestId('next').click();
 
