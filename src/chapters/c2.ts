@@ -37,7 +37,6 @@ function drawVillageGroup(ctx: Ctx, count: number): PeepHandle[] {
         y: py,
         scale: count > 24 ? 0.92 : 1.35,
         boil: count <= 25,
-        onTap: () => h.react('hop'),
       });
       g.appendChild(h.g);
       handles.push(h);
@@ -238,7 +237,6 @@ export const c2Slides: Slide[] = [
         x: 735,
         y: 365,
         prop: 'midwife',
-        onTap: () => midwife.react('hop'),
       });
       ctx.stage.addPeep('midwife', midwife, 'midwife');
       drawVillageGroup(ctx, Math.round(pop));
@@ -364,7 +362,6 @@ export const c2Slides: Slide[] = [
         x: 310,
         y: 340,
         state: 'sad',
-        onTap: () => lone.react('shake'),
       });
       ctx.stage.addPeep('lone', lone);
 

@@ -317,7 +317,6 @@ export const c8Slides: Slide[] = [
           y: 380,
           prop: ck,
           scale: ck === 'sheriff' ? 1.65 : 1.35,
-          onTap: () => h.react('hop'),
         });
         ctx.stage.addPeep(`cast_${ck}`, h, ck);
         castPeeps.push(h);

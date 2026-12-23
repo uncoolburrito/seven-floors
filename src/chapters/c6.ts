@@ -18,7 +18,7 @@ export const c6Slides: Slide[] = [
       ctx.say.bottom('c6_raid_bottom');
 
       const granary = svgEl('g', { transform: 'translate(280 315)' }, propGranary(ctx.rc, true));
-      const bandit = createPeep(ctx.rc, { x: 540, y: 315, prop: 'bandit', onTap: () => bandit.react('hop') });
+      const bandit = createPeep(ctx.rc, { x: 540, y: 315, prop: 'bandit' });
       const farmers: PeepHandle[] = [];
       for (let i = 0; i < 4; i++) {
         const p = createPeep(ctx.rc, { x: 110 + i * 48, y: 315, scale: 0.72 });
@@ -63,7 +63,7 @@ export const c6Slides: Slide[] = [
       ctx.stage.clear();
       ctx.say.top('c6_take_q');
 
-      const bandit = createPeep(ctx.rc, { x: 200, y: 325, prop: 'bandit', onTap: () => bandit.react('hop') });
+      const bandit = createPeep(ctx.rc, { x: 200, y: 325, prop: 'bandit' });
       const granary = svgEl('g', { transform: 'translate(335 325)' }, propGranary(ctx.rc, true));
       ctx.stage.addPeep('bandit', bandit, 'bandit');
       ctx.stage.add('take_granary', granary, 'props');
@@ -154,7 +154,7 @@ export const c6Slides: Slide[] = [
       ctx.say.top('c6_sheriff_top');
       ctx.say.bottom('c6_sheriff_bottom');
 
-      const hero = createPeep(ctx.rc, { x: 160, y: 295, prop: 'bandit', onTap: () => hero.react('hop') });
+      const hero = createPeep(ctx.rc, { x: 160, y: 295, prop: 'bandit' });
       ctx.stage.addPeep('sheriff', hero, 'sheriff');
       await ctx.wait(350);
       if (ctx.signal.aborted) return;
@@ -191,7 +191,7 @@ export const c6Slides: Slide[] = [
       ctx.stage.clear();
       ctx.say.top('c6_hands_top');
 
-      const sheriff = createPeep(ctx.rc, { x: 250, y: 310, prop: 'sheriff', onTap: () => sheriff.react('hop') });
+      const sheriff = createPeep(ctx.rc, { x: 250, y: 310, prop: 'sheriff' });
       ctx.stage.addPeep('sheriff_h', sheriff, 'sheriff');
 
       const council = svgEl('g', { transform: 'translate(540 310)' });

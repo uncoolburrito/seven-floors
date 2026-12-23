@@ -317,6 +317,7 @@ export const c9Slides: Slide[] = [
           ctx.say.after(CARD_REACT[card.id]!);
           idx++;
           if (idx >= cards.length) {
+            ctx.stage.get('big_building')?.querySelectorAll<SVGElement>('[role="button"]').forEach((el) => disableInteractive(el));
             ctx.say.clearBottom();
             curCardEl.textContent = formatWord('c9_which_score', { n: firstTryScore });
             floorBtnsRow.remove();
@@ -342,6 +343,9 @@ export const c9Slides: Slide[] = [
         floorBtnsRow.appendChild(b.el);
       }
       syncCard();
+    },
+    exit(ctx) {
+      ctx.stage.get('big_building')?.querySelectorAll<SVGElement>('[role="button"]').forEach((el) => disableInteractive(el));
     },
   },
   {
@@ -448,6 +452,9 @@ export const c9Slides: Slide[] = [
       };
 
       drawBigBuilding(ctx, onTap, new Set([1, 2, 3, 4, 5, 6, 7]), 'big-f');
+    },
+    exit(ctx) {
+      ctx.stage.get('big_building')?.querySelectorAll<SVGElement>('[role="button"]').forEach((el) => disableInteractive(el));
     },
   },
   {

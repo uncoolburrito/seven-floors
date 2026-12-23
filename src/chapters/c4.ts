@@ -4,7 +4,7 @@ import { words, type WordId } from '../content/words.en';
 import { drawLink, travelAlong } from '../draw/lines';
 import { createPeep, type PeepHandle } from '../draw/peep';
 import { propPin, propToaster } from '../draw/props';
-import { makeInteractive, sketch, svgEl } from '../draw/sketch';
+import { disableInteractive, makeInteractive, sketch, svgEl } from '../draw/sketch';
 import type { Ctx, Slide } from '../engine/slideshow';
 import { formatWord } from '../engine/words';
 
@@ -252,6 +252,9 @@ export const c4Slides: Slide[] = [
         if (broken) return;
         broken = true;
         pickFallback.el.remove();
+        for (let i = 0; i < 10; i++) {
+          disableInteractive(ctx.stage.getPeep(`c4_worker_${i}`)?.g);
+        }
         ctx.sfx.play('sad');
         const p = ctx.stage.getPeep(`c4_worker_${idx}`);
         p?.setState('gone');
@@ -265,6 +268,11 @@ export const c4Slides: Slide[] = [
 
       drawBenchRow(ctx, 10, (idx) => sendHome(idx));
       const pickFallback = ctx.ui.btn('c4_break_pick', () => sendHome(4), 'send-home');
+    },
+    exit(ctx) {
+      for (let i = 0; i < 10; i++) {
+        disableInteractive(ctx.stage.getPeep(`c4_worker_${i}`)?.g);
+      }
     },
   },
   {

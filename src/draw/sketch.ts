@@ -247,5 +247,7 @@ export function disableInteractive(el: SVGElement | undefined): void {
   el.classList.remove('stage-interactive');
   el.removeAttribute('tabindex');
   el.removeAttribute('role');
+  el.removeAttribute('aria-label');
+  el.style.cursor = '';
   el.querySelector(':scope > .stage-hit-overlay')?.remove();
 }

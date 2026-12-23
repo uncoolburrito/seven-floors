@@ -70,7 +70,7 @@ export const c7Slides: Slide[] = [
       ctx.say.top('c7_sort_top');
       ctx.say.bottom('c7_sort_bottom');
 
-      const st = createPeep(ctx.rc, { x: 400, y: 270, prop: 'storyteller', onTap: () => st.react('hop') });
+      const st = createPeep(ctx.rc, { x: 400, y: 270, prop: 'storyteller' });
       ctx.stage.addPeep('storyteller', st, 'storyteller');
 
       const sorter = createCardSort({

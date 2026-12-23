@@ -35,7 +35,7 @@ export const c3Slides: Slide[] = [
       ctx.stage.add('fern', fern, 'props');
       ctx.stage.add('fern_sack', sack, 'props');
 
-      const explorer = createPeep(ctx.rc, { x: 350, y: 335, onTap: () => explorer.react('hop') });
+      const explorer = createPeep(ctx.rc, { x: 350, y: 335 });
       ctx.stage.addPeep('explorer', explorer);
 
       let strength = 3;
@@ -83,7 +83,6 @@ export const c3Slides: Slide[] = [
               y: 335,
               prop: 'storyteller',
               state: 'lit',
-              onTap: () => guide.react('hop'),
             });
             ctx.stage.addPeep('guide', guide);
             explorer.setState('happy');

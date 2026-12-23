@@ -57,10 +57,6 @@ export const c0Slides: Slide[] = [
           scale: 1.25,
           widthBias: 0.94 + (i % 3) * 0.05,
           heightBias: 0.95 + (i % 4) * 0.03,
-          onTap: () => {
-            ctx.sfx.play('pop');
-            h.react('hop');
-          },
         });
         ctx.stage.addPeep(`title_p_${i}`, h);
         peeps.push({
@@ -143,7 +139,7 @@ export const c0Slides: Slide[] = [
       const toasterG = svgEl('g', { transform: 'translate(430 295) scale(1.85)' });
       toasterG.appendChild(propToaster(ctx.rc));
       ctx.stage.add('story_toaster', toasterG, 'props');
-      const watcher = createPeep(ctx.rc, { x: 185, y: 315, onTap: () => watcher.react('hop') });
+      const watcher = createPeep(ctx.rc, { x: 185, y: 315 });
       ctx.stage.addPeep('story_watcher', watcher);
 
       const readout = ctx.ui.readout('', 'story-count');
@@ -219,7 +215,7 @@ export const c0Slides: Slide[] = [
       const melted = svgEl('g', { transform: 'translate(430 300) scale(1.85)' });
       melted.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
       ctx.stage.add('melted', melted, 'props');
-      const maker = createPeep(ctx.rc, { x: 185, y: 315, onTap: () => maker.react('hop') });
+      const maker = createPeep(ctx.rc, { x: 185, y: 315 });
       ctx.stage.addPeep('try_maker', maker);
 
       const countdownEl = ctx.ui.readout('', 'try-countdown');
@@ -265,7 +261,7 @@ export const c0Slides: Slide[] = [
       const dead = svgEl('g', { transform: 'translate(130 400) scale(0.95)' });
       dead.appendChild(propToaster(ctx.rc, { melted: true, glow: false }));
       ctx.stage.add('dead_corner', dead, 'props');
-      const curious = createPeep(ctx.rc, { x: 215, y: 405, onTap: () => curious.react('hop') });
+      const curious = createPeep(ctx.rc, { x: 215, y: 405 });
       ctx.stage.addPeep('q_curious', curious);
 
       const lot = svgEl('g', { transform: 'translate(430 390) scale(1.15)' });

@@ -17,8 +17,8 @@ export const c5Slides: Slide[] = [
       ctx.say.top('c5_stranger_top');
       ctx.say.bottom('c5_stranger_q');
 
-      const you = createPeep(ctx.rc, { x: 240, y: 310, onTap: () => you.react('hop') });
-      const stranger = createPeep(ctx.rc, { x: 560, y: 310, onTap: () => stranger.react('hop') });
+      const you = createPeep(ctx.rc, { x: 240, y: 310 });
+      const stranger = createPeep(ctx.rc, { x: 560, y: 310 });
       const sack = svgEl('g', { transform: 'translate(278 295) scale(0.75)' }, propSack(ctx.rc, FLOOR_COLOURS[1]));
       const faintToaster = svgEl('g', { transform: 'translate(240 165) scale(0.7)', opacity: 0.45 }, propToaster(ctx.rc, { colour: FLOOR_COLOURS[5] }));
       ctx.stage.addPeep('stranger_you', you);
@@ -279,7 +279,7 @@ export const c5Slides: Slide[] = [
       ctx.stage.clear();
       ctx.say.top('c5_bank_top');
 
-      const trader = createPeep(ctx.rc, { x: 180, y: 265, prop: 'trader', onTap: () => trader.react('hop') });
+      const trader = createPeep(ctx.rc, { x: 180, y: 265, prop: 'trader' });
       const bank = svgEl('g', { transform: 'translate(310 265)' }, propBank(ctx.rc, false));
       const works = svgEl('g', { transform: 'translate(610 265)' }, propWorks(ctx.rc, 'toast', true));
       ctx.stage.addPeep('trader', trader, 'trader');

@@ -46,7 +46,6 @@ function ensureFieldScene(ctx: Ctx, limit: number, sacks: number, withWorks = fa
       x: 130,
       y: 350,
       prop: 'farmer',
-      onTap: () => farmer.react('hop'),
     });
     ctx.stage.addPeep('farmer', farmer, 'farmer');
   }
@@ -118,6 +117,9 @@ export const c1Slides: Slide[] = [
         signal: ctx.signal,
       });
     },
+    exit(ctx) {
+      disableInteractive(ctx.stage.get('field') as SVGElement | undefined);
+    },
   },
   {
     id: 'c1_work',
@@ -167,6 +169,9 @@ export const c1Slides: Slide[] = [
           ctx.ui.next('c1_work_btn');
         },
       });
+    },
+    exit(ctx) {
+      disableInteractive(ctx.stage.get('field') as SVGElement | undefined);
     },
   },
   {
@@ -263,7 +268,7 @@ export const c1Slides: Slide[] = [
       ctx.say.top('c1_crank_q');
       ctx.say.bottom('c1_crank_do');
 
-      const cranker = createPeep(ctx.rc, { x: 135, y: 310, scale: 1.5, onTap: () => cranker.react('hop') });
+      const cranker = createPeep(ctx.rc, { x: 135, y: 310, scale: 1.5 });
       ctx.stage.addPeep('crank_peep', cranker);
 
       const bet = ctx.ui.bet({
@@ -381,7 +386,7 @@ export const c1Slides: Slide[] = [
       ctx.say.top('c1_wrap_top');
       ctx.say.bottom('ui_stamp');
 
-      const farmer = createPeep(ctx.rc, { x: 200, y: 260, prop: 'farmer', onTap: () => farmer.react('hop') });
+      const farmer = createPeep(ctx.rc, { x: 200, y: 260, prop: 'farmer' });
       ctx.stage.addPeep('wrap1_farmer', farmer, 'farmer');
 
       // Rubber stamp & pad
@@ -425,6 +430,9 @@ export const c1Slides: Slide[] = [
         onActivate: () => void stampNext(),
         signal: ctx.signal,
       });
+    },
+    exit(ctx) {
+      disableInteractive(ctx.stage.get('stamp_pad') as SVGElement | undefined);
     },
   },
 ];
