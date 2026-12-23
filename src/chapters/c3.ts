@@ -283,6 +283,10 @@ export const c3Slides: Slide[] = [
           { id: 'same', labelId: 'c3_size_o_same' },
         ],
         onChoose: async (opt) => {
+          // "Each person's luck is the same. But watch." asks the player to watch, so it has to come
+          // before the run. The other two are verdicts and come after it.
+          const cueBeforeRun = opt === 'same';
+          if (cueBeforeRun) bet.setReaction(formatWord('c3_size_r_same'));
           for (let step = 1; step <= 10; step++) {
             await ctx.wait(220);
             if (ctx.signal.aborted) return;
@@ -290,7 +294,7 @@ export const c3Slides: Slide[] = [
             resEl.textContent = formatWord('c3_size_result', { a: cNow[0]!, b: cNow[1]!, c: cNow[2]! });
             ctx.sfx.play('tick', 0.85 + step * 0.05);
           }
-          bet.setReaction(formatWord(`c3_size_r_${opt}` as keyof typeof words));
+          if (!cueBeforeRun) bet.setReaction(formatWord(`c3_size_r_${opt}` as keyof typeof words));
           bet.reveal();
           ctx.say.after('c3_size_after');
           ctx.ui.next('c3_size_btn');

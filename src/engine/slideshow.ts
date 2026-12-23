@@ -129,9 +129,11 @@ export class Slideshow {
     this.onDocKeyDown = (ev: KeyboardEvent) => {
       const code = ev.code || ev.key;
       const isFresh = !ev.repeat;
+      if (ev.key !== ' ' && ev.key !== 'Enter' && ev.key !== 'ArrowRight') return;
+      // Only these three can work Continue, so only these three count as "a key is held".
+      // Tracking every key leaves one stuck after Cmd+C or Cmd+= on a Mac, which sends no keyup for it.
       this.heldKeys.add(code);
       if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      if (ev.key !== ' ' && ev.key !== 'Enter' && ev.key !== 'ArrowRight') return;
 
       const active = document.activeElement as HTMLElement | null;
       const onNext = active === this.activeNextBtn && this.activeNextBtn !== null;
@@ -148,11 +150,20 @@ export class Slideshow {
         return;
       }
 
-      // On any other focused control, Space / Enter / ArrowRight act on that control alone.
+      // A slider has no use for Enter or Space, so they continue from there too. Its arrows stay its own.
+      const onSlider = active instanceof HTMLInputElement && active.type === 'range';
+      if (onSlider && ev.key === 'ArrowRight') return;
+
+      // On any other focused control that can still be used, Space / Enter / ArrowRight act on that
+      // control alone. A control that has been switched off or removed no longer swallows them:
+      // not every browser moves focus off a button when it is disabled.
       if (
+        !onSlider &&
         active &&
         active !== this.topEl &&
         active !== document.body &&
+        active.isConnected &&
+        !(active as HTMLButtonElement).disabled &&
         active.matches('button, a, [role="button"], input, select, textarea, [tabindex="0"]')
       ) {
         return;
@@ -166,6 +177,8 @@ export class Slideshow {
     };
     this.onDocKeyUp = (ev: KeyboardEvent) => {
       this.heldKeys.delete(ev.code || ev.key);
+      // A Mac sends no keyup for a key let go while Cmd is down, so letting go of Cmd clears them all.
+      if (ev.key === 'Meta') this.heldKeys.clear();
     };
     this.onDocPointerDown = () => {
       this.pointerDown = true;
@@ -315,9 +328,19 @@ export class Slideshow {
     const focusNextIfIdle = (el: HTMLButtonElement) => {
       requestAnimationFrame(() => {
         if (!el.isConnected || el.disabled || signal.aborted) return;
-        // Never move focus to Continue while a key or pointer is held.
-        if (self.heldKeys.size > 0 || self.pointerDown) return;
         const ae = document.activeElement as HTMLElement | null;
+        // Never move focus to Continue while a key or pointer is held.
+        if (self.heldKeys.size > 0 || self.pointerDown) {
+          // But do not leave it on a control that has just been switched off. Chrome moves focus
+          // to the page by itself; a browser that keeps it there would send the next key nowhere.
+          const spent =
+            ae !== null &&
+            ae !== document.body &&
+            ((ae as HTMLButtonElement).disabled === true ||
+              !ae.matches('button, a, input, select, textarea, [tabindex]'));
+          if (spent) self.topEl.focus({ preventScroll: true });
+          return;
+        }
         if (ae instanceof HTMLInputElement && ae.type === 'range') return;
         el.focus({ preventScroll: true });
       });

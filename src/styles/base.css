@@ -561,8 +561,8 @@ html, body {
       'stage ctrl'
       'stage after'
       'stage next'
-      'stage .'
-      'hud   .';
+      'stage next'
+      'hud   next';
     column-gap: 28px;
     row-gap: 10px;
     align-items: start;
