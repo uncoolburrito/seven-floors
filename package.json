@@ -10,10 +10,14 @@
     "typecheck": "tsc --noEmit",
     "words": "node scripts/words-from-handoff.mjs",
     "words:check": "node scripts/words-from-handoff.mjs --check",
-    "ids:check": "node scripts/unused-ids.mjs",
+    "words:v2": "node scripts/words-from-handoff.mjs --doc docs/HANDOFF-v2.md --out src/v2/content/words.en.ts",
+    "words:v2:check": "node scripts/words-from-handoff.mjs --doc docs/HANDOFF-v2.md --out src/v2/content/words.en.ts --check",
+    "words:v2:audit": "node scripts/words-v2-audit.mjs",
+    "ids:check": "node scripts/unused-ids.mjs --exclude src/v2",
+    "ids:check:v2": "node scripts/unused-ids.mjs --words src/v2/content/words.en.ts --src src/v2 --report-only",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run typecheck && npm run words:check && npm run ids:check && npm run test && npm run build && npm run e2e"
+    "check": "npm run typecheck && npm run words:check && npm run words:v2:check && npm run words:v2:audit && npm run ids:check && npm run ids:check:v2 && npm run test && npm run build && npm run e2e"
   },
   "dependencies": {
     "@fontsource-variable/shantell-sans": "^5.3.1",

@@ -2,14 +2,29 @@
 /**
  * Fails if any WordId used in src/ is missing from src/content/words.en.ts,
  * or if any WordId in src/content/words.en.ts is never referenced in src/.
+ *
+ * Options, all optional. With none of them this script does exactly what it always did.
+ *   --words <file>    the words file to check       (default src/content/words.en.ts)
+ *   --src <dir>       the code that should use it   (default src)
+ *   --exclude <dir>   a folder inside --src to leave out, e.g. src/v2 when checking v1
+ *   --report-only     list unused ids but exit 0: for a words file whose beats are still being built
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const wordsFile = resolve(root, 'src/content/words.en.ts');
-const srcDir = resolve(root, 'src');
+const args = process.argv.slice(2);
+const option = (name, fallback) => {
+  const at = args.indexOf(name);
+  return at >= 0 && args[at + 1] && !args[at + 1].startsWith('--') ? args[at + 1] : fallback;
+};
+const wordsRel = option('--words', 'src/content/words.en.ts');
+const wordsFile = resolve(root, wordsRel);
+const srcDir = resolve(root, option('--src', 'src'));
+const excludeRel = option('--exclude', '');
+const excludeDir = excludeRel ? resolve(root, excludeRel) : null;
+const reportOnly = args.includes('--report-only');
 
 const wordsContent = readFileSync(wordsFile, 'utf8');
 const declared = new Set();
@@ -22,8 +37,11 @@ function collectFiles(dir) {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     const st = statSync(full);
-    if (st.isDirectory()) out.push(...collectFiles(full));
-    else if (extname(full) === '.ts' && full !== wordsFile && !full.endsWith('.test.ts')) {
+    if (st.isDirectory()) {
+      if (excludeDir && full === excludeDir) continue;
+      out.push(...collectFiles(full));
+    }
+    else if (extname(full) === '.ts' && full !== wordsFile && !full.endsWith('.test.ts') && !/[\\/]content[\\/]words\.[a-z-]+\.ts$/.test(full)) {
       out.push(full);
     }
   }
@@ -97,6 +115,11 @@ for (const file of files) {
 if (missing.length > 0) {
   console.error('Missing WordIds:\n' + missing.join('\n'));
   process.exit(1);
+}
+if (unused.length > 0 && reportOnly) {
+  console.log(`${wordsRel}: ${declared.size - unused.length} of ${declared.size} WordIds are used so far. Not yet used (${unused.length}):`);
+  console.log(unused.join(' '));
+  process.exit(0);
 }
 if (unused.length > 0) {
   console.error(`Unused WordIds (${unused.length}):\n` + unused.join('\n'));

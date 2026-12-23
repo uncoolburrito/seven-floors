@@ -2,6 +2,55 @@
 
 The agent updates this file at the end of every session. Newest entries go at the top of each list.
 
+# v2: the playable slice
+
+Specified in `docs/HANDOFF-v2.md`. v1's log is below and is not to be edited.
+
+## Status
+
+- Current milestone: none started. V1 (the frame and the skeleton) is next.
+- Last gate passed: none.
+
+| Milestone | State | Gate |
+|---|---|---|
+| V0: an afternoon on v1 (optional) | not started | |
+| Gate A: five people play v1 | waiting for the owner | must pass before V2 starts |
+| V1: the frame and the skeleton | not started | B: the owner compares it with `docs/frame-reference.html` |
+| V2: the pile, chapter 0 and floor 1 | not started | the owner plays floor 1 |
+| V3: the lines, the bridge, floor 5 and the end | not started | |
+| V4: polish | not started | C: five people play the slice |
+
+## Provided with the handoff
+
+- `docs/HANDOFF-v2.md`, `docs/frame-reference.html`.
+- The kernel's additions and their 57 tests (`src/sim/kernel.v2.test.ts`). v1's 70 unit tests are unchanged: 127 in all.
+- `src/v2/content/words.en.ts`: 184 strings, generated. `npm run words:v2:audit`: 144 word for word from v1, 17 cut from a v1 line, 1 changed, 22 new.
+- `e2e/v2/feel.ts`, `e2e/v2/frame-reference.spec.ts`, `e2e/v2/feel.selftest.spec.ts`: 26 tests, Chromium only.
+- `AGENTS.md`, `README.md` and the scripts in `package.json`, updated.
+
+## Done
+
+- Nothing yet.
+
+## Next
+
+- Owner: section 10 of the v2 handoff, starting with the new lines and gate A.
+- Agent: V1.
+
+## Questions for the owner
+
+- None yet.
+
+## Decisions
+
+- None yet.
+
+## Beats that break a bar in section 9
+
+- None yet.
+
+# v1
+
 ## Status
 
 - Current milestone: M8 (all chapters 0–9, sketchbook, notes, sandbox, sound, accessibility, and Playwright suite complete; integrated at `ramiz.studio/world`)

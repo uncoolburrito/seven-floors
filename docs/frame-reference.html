@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en" data-beat="f1_gas" data-step="0" data-done="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seven Floors: frame reference</title>
+<!--
+  Frame reference for section 4 of docs/HANDOFF-v2.md.
+
+  One beat (1.3, the gas valve) inside the v2 frame: caption, stage, rail, dock, the ring,
+  stage notes, a bet made with the thing itself, a miss shown as a distance, and Continue on space.
+  The look is section 4 of docs/HANDOFF.md, unchanged, and the drawing helpers are the ones in
+  docs/look-reference.html.
+
+  It is a sample of the target and not code to keep. It has no engine: one beat, written flat.
+  Strings are copied from section 6 of the v2 handoff, and the five pile sizes from the kernel.
+  It loads rough.js and the font from node_modules when it is opened inside the repository,
+  and from a CDN when it is opened by itself.
+
+  Add ?reduce-motion to the address to see it still.
+-->
+<link rel="stylesheet" href="../node_modules/@fontsource-variable/shantell-sans/full.css"
+      onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/@fontsource-variable/shantell-sans@5.3.1/full.css'">
+<style>
+  :root { --paper: #FBF7EE; --ink: #2B2B2B; --soft: #8A857B; --stage-w: 800px; --stage-h: 500px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); overflow: hidden; }
+  body {
+    font-family: "Shantell Sans Variable", "Comic Neue", "Comic Sans MS", cursive;
+    font-weight: 500; font-variation-settings: "INFM" 40, "BNCE" 0; line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+  }
+  b { font-weight: 700; font-variation-settings: "INFM" 80, "BNCE" 20; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
+  svg { display: block; overflow: visible; }
+
+  /* ---- The frame: bar, caption, stage (+ rail), dock. One beat, one screen, no scroll. ---- */
+  .frame { height: 100svh; display: flex; flex-direction: column; align-items: center; padding: 0 16px; }
+  .bar { flex: 0 0 36px; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+  .bar .mid { color: var(--soft); }
+  .bar button { cursor: pointer; min-height: 32px; padding: 0 4px; }
+  .bar .sep { color: var(--soft); padding: 0 4px; }
+
+  /* The caption slot has a fixed height, so nothing below it ever moves. Its text sits on the stage.
+     Three lines of 22 px hold the longest line in the script when the frame is 866 px wide or more;
+     a narrower frame uses 20 px. A phone gets five lines of 17 px (16 px under 366 px of width). */
+  .caption { flex: 0 0 93px; min-height: 0; width: var(--frame-w); margin: 0; display: flex; align-items: flex-end; font-size: var(--caption-size, 22px); }
+  .caption span { display: block; }
+  .caption span.in { animation: rise 150ms ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+  .middle { flex: 0 0 auto; display: flex; gap: 16px; align-items: stretch; }
+  .stage { position: relative; width: var(--stage-w); height: var(--stage-h); touch-action: manipulation; outline: none; }
+  .stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .overlay { position: absolute; inset: 0; pointer-events: none; }
+  .overlay > * { position: absolute; pointer-events: auto; }
+
+  /* ---- Live targets. The ring is the one sign that something can be touched. ---- */
+  .live { cursor: default; border-radius: 50%; touch-action: none; }
+  .live[data-live] { cursor: pointer; }
+  .live .ring { position: absolute; inset: -9px; pointer-events: none; opacity: 0; }
+  .live[data-live] .ring { opacity: 1; }
+  .live[data-live="pulse"] .ring { animation: pulse 1.15s ease-in-out infinite; }
+  .live[data-live="idle"] .ring { opacity: 0.55; }
+  .live.nudge .ring { animation: nudge 420ms ease-out 1; }
+  .live:focus-visible { outline: 2px dashed var(--ink); outline-offset: 12px; }
+  /* A choice is one decision, so its options share one ring. */
+  .live.grouped .ring { display: none; }
+  .live.grouped:focus-visible { outline-offset: 2px; }
+  .group-ring { pointer-events: none !important; opacity: 0; }
+  .group-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .group-ring[data-on="pulse"] { opacity: 1; animation: pulse 1.15s ease-in-out infinite; }
+  .group-ring.nudge { animation: nudge 420ms ease-out 1; }
+  @keyframes pulse { 50% { transform: scale(1.13); opacity: 0.55; } }
+  @keyframes nudge { 30% { transform: scale(1.45); } }
+
+  /* ---- Stage notes: words pinned beside the thing they are about. Plain ink, no box. ---- */
+  .note {
+    margin: 0; max-width: 232px; font-size: 18px; line-height: 1.3; pointer-events: none;
+    text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 6px var(--paper);
+    animation: rise 150ms ease-out;
+  }
+  .note.small { font-size: 15px; white-space: nowrap; }
+  .note.right { text-align: right; }
+  .flag-label { position: absolute; right: 2px; top: 50%; transform: translateY(-58%); font-size: 17px; font-weight: 600; pointer-events: none; }
+
+  /* ---- The rail: the plate and the building, always in view. ---- */
+  .rail { flex: 0 0 176px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0 2px; }
+  .plate { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 15px; white-space: nowrap; }
+  .plate svg { width: 132px; height: 96px; }
+  .building svg.big { width: 132px; height: 176px; }
+  .building svg.dots { display: none; }
+  .wobble { animation: wobble 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+  @keyframes wobble { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+
+  /* ---- The dock: Continue lives here and nowhere else, at the same spot on every beat. ---- */
+  .dock { flex: 0 0 68px; min-height: 0; width: 100%; position: relative; display: flex; align-items: flex-start; justify-content: center; margin-top: auto; margin-bottom: 4px; }
+  .dock .back { position: absolute; left: 0; top: 2px; width: 44px; height: 44px; opacity: 0.35; }
+  .dock .back svg { width: 44px; height: 44px; }
+  .btn { position: relative; font-weight: 600; font-size: 20px; padding: 10px 22px; min-height: 48px; cursor: pointer; transition: transform 120ms; white-space: nowrap; }
+  .btn svg { position: absolute; left: 0; top: 0; }
+  .btn span { position: relative; }
+  .btn:hover { transform: rotate(-1.2deg); }
+  .btn:active { transform: scale(0.94, 0.9); }
+  .btn:focus-visible { outline: 2px dashed var(--ink); outline-offset: 4px; }
+  .btn[hidden] { display: block; visibility: hidden; }
+  .btn[data-live="pulse"] { animation: beckon 1.15s ease-in-out infinite; }
+  .btn[data-live="pulse"]:hover, .btn[data-live="pulse"]:active { animation: none; }
+  @keyframes beckon { 50% { transform: scale(1.04); } }
+  .dock .hint { position: absolute; left: 50%; top: 49px; transform: translateX(-50%); font-size: 13px; line-height: 1.2; color: var(--soft); white-space: nowrap; pointer-events: none; }
+  .dock .hint[hidden] { display: none; }
+  .btn:focus-visible ~ .hint { visibility: hidden; }
+  .breathe { animation: breathe 2s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scaleY(1.03); } }
+
+  /* ---- Phones: the stage on top, the rail as one row under it, the dock in thumb reach. ---- */
+  .frame[data-layout="tall"] { padding: 0 10px; }
+  [data-layout="tall"] .bar { flex-basis: 32px; font-size: 14px; }
+  [data-layout="tall"] .bar .mid { display: none; }
+  [data-layout="tall"] .caption { flex-basis: 120px; }
+  [data-layout="tall"] .middle { flex-direction: column; gap: 6px; }
+  [data-layout="tall"] .rail { flex: 0 0 var(--rail-h, 44px); flex-direction: row; align-items: center; padding: 0 2px; }
+  [data-layout="tall"] .plate { flex-direction: row; gap: 8px; }
+  [data-layout="tall"] .plate svg { width: 58px; height: 42px; }
+  [data-layout="tall"] .building svg.big { display: none; }
+  /* Seven 12 px blocks, 3 px apart: 108 px in all, so the plate's label keeps clear of them down to 360 px of width. */
+  [data-layout="tall"] .building svg.dots { display: block; width: 108px; height: 20px; }
+  /* A tall phone has room to spare under the stage: give it to the two meters. */
+  [data-layout="tall"][data-rail="big"] .plate { flex-direction: column; gap: 2px; }
+  [data-layout="tall"][data-rail="big"] .plate svg { width: 132px; height: 96px; }
+  [data-layout="tall"][data-rail="big"] .building svg.big { display: block; width: 104px; height: 138px; }
+  [data-layout="tall"][data-rail="big"] .building svg.dots { display: none; }
+  [data-layout="tall"] .dock { flex-basis: 64px; }
+  [data-layout="tall"] .btn { font-size: 17px; line-height: 1.25; padding: 8px 16px; white-space: normal; max-width: calc(100% - 108px); }
+  [data-layout="tall"] .dock .hint { display: none; }
+  [data-layout="tall"] .note { font-size: 16px; max-width: 196px; }
+  [data-layout="tall"] .note.small { font-size: 15px; }
+  /* On a phone there is no room beside the post, so the verdict stacks in two lines to the right of it. */
+  [data-layout="tall"] [data-label="gap"] { white-space: normal; max-width: 100px; line-height: 1.25; }
+
+  .still .breathe, .still .wobble, .still .live .ring, .still .group-ring, .still .btn, .still .caption span.in, .still .note { animation: none !important; }
+  .still .btn { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .breathe, .wobble, .live .ring, .group-ring, .btn, .caption span.in, .note { animation: none !important; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="frame" id="frame" data-layout="wide">
+  <header class="bar">
+    <span><button type="button">footnotes</button><span class="sep">·</span><button type="button">start over</button></span>
+    <span class="mid">frame reference: one beat of floor 1</span>
+    <span><button type="button">sound on</button></span>
+  </header>
+
+  <p class="caption" id="caption" data-testid="caption" aria-live="polite"></p>
+
+  <div class="middle">
+    <div class="stage" id="stage" data-testid="stage" tabindex="-1">
+      <svg id="scene" role="img" aria-label="The field, a full pile of forty sacks beside its measuring post, and the works with a gas pipe and a valve."></svg>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <aside class="rail" data-testid="rail">
+      <div class="plate" data-testid="plate"><svg id="plate" viewBox="0 0 132 96" aria-hidden="true"></svg><span id="plateLabel"></span></div>
+      <div class="building" data-testid="building">
+        <svg class="big" id="building" viewBox="0 0 120 160" role="img" aria-label="The building: no floor finished yet. Floor 1 is in progress."></svg>
+        <svg class="dots" id="buildingDots" viewBox="0 0 108 20" aria-hidden="true"></svg>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="dock" data-testid="dock">
+    <button class="back" type="button" aria-label="back one beat" aria-disabled="true"><svg id="backArt" viewBox="0 0 44 44" aria-hidden="true"></svg></button>
+    <button class="btn" id="continue" data-testid="continue" type="button" hidden><span>and toast needs one more thing →</span></button>
+    <span class="hint" id="hint" hidden>or press space</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const SOURCES = ['../node_modules/roughjs/bundled/rough.js', 'https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js'];
+  (function load(list) {
+    const s = document.createElement('script');
+    s.src = list[0];
+    s.onload = start;
+    s.onerror = () => {
+      if (list.length > 1) load(list.slice(1));
+      else document.getElementById('caption').textContent = 'This sample needs rough.js, from node_modules or from a CDN, and could reach neither.';
+    };
+    document.head.appendChild(s);
+  })(SOURCES);
+
+  function start() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const INK = '#2B2B2B', SOFT = '#8A857B', PAPER = '#FBF7EE', OCHRE = '#D9A441';
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]reduce-motion\b/.test(location.search);
+    if (reduced) document.documentElement.classList.add('still');
+    const $ = (id) => document.getElementById(id);
+    const el = (name, attrs, parent) => {
+      const n = document.createElementNS(NS, name);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(n);
+      return n;
+    };
+    const html = (tag, attrs, parent) => {
+      const n = document.createElement(tag);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(n);
+      return n;
+    };
+    const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+    // The words used on this page, copied from section 6 of the v2 handoff.
+    const WORDS = {
+      f1_gas_top: 'The hydrogen comes from natural gas. So a good share of the protein in your body was, a few steps back, fossil gas.',
+      f1_gas_label: 'gas',
+      f1_gas_q: 'Shut the gas all the way. Where does the pile end up?',
+      f1_gas_turn: 'Turn the valve.',
+      f1_gas_after: 'One invention moved the limit. It also created a brand-new dependency.',
+      f1_gas_reopen: 'Better turn it back on.',
+      f1_field_count: '[sacks] of [limit] sacks',
+      plate_food: 'food per head: [x]×',
+      ui_bet_right: 'you called it',
+      ui_bet_gap: 'you said [guess] · it was [answer]',
+    };
+    const say = (id, vars = {}) => WORDS[id].replace(/\[([a-z]+)\]/g, (_, k) => vars[k]);
+
+    // From the kernel: fieldLimit(true, gas) at GAS_STOPS, and HAMLET. The real game calls the kernel.
+    const PILE_AT_STOP = [40, 33, 25, 18, 10];
+    const HAMLET = 10;
+    const BET_OPTIONS = [20, 10, 0];
+
+    // ---- Line styles and line boil, as in docs/look-reference.html ----
+    const PEEP = { roughness: 1.2, bowing: 1, strokeWidth: 2.5, stroke: INK };
+    const LINK = { roughness: 1.5, bowing: 2, strokeWidth: 1.5, stroke: SOFT };
+    const CTRL = { roughness: 1.0, bowing: 0.8, strokeWidth: 2, stroke: INK };
+    const paper = { fill: PAPER, fillStyle: 'solid' };
+    const marker = (c, gap) => ({ fill: c, fillStyle: 'hachure', hachureGap: gap || 5, fillWeight: 2, hachureAngle: -41 });
+    const boilers = new Set();
+    let frame = 0, nextSeed = 1;
+    function sketch(svg, parent, draw) {
+      const rc = rough.svg(svg);
+      const g = el('g', {}, parent);
+      const base = nextSeed++ * 10;
+      for (let v = 0; v < 3; v++) {
+        const layer = el('g', { display: v === frame ? 'inline' : 'none' }, g);
+        draw((kind, ...args) => {
+          const opts = Object.assign({}, args.pop(), { seed: base + v + 1 });
+          return layer.appendChild(rc[kind](...args, opts));
+        });
+      }
+      boilers.add(g);
+      return g;
+    }
+    const unsketch = (g) => { boilers.delete(g); g.remove(); };
+    const coloured = (d, c, kind, ...args) => {
+      d(kind, ...args, { ...PEEP, stroke: 'none', ...paper });
+      d(kind, ...args, { ...PEEP, ...marker(c) });
+    };
+    setInterval(() => {
+      if (reduced || document.hidden) return;
+      frame = (frame + 1) % 3;
+      for (const g of boilers) for (let v = 0; v < 3; v++) g.children[v].setAttribute('display', v === frame ? 'inline' : 'none');
+    }, 140);
+
+    // ---- The scene. World units: every shot is 500 tall. This beat's focus is x = 500. ----
+    // Everything the beat needs sits within 200 units of the focus, so a phone sees all of it.
+    const FOCUS = 500;
+    const scene = $('scene'), overlay = $('overlay'), stage = $('stage');
+    const far = el('g', {}, scene), mid = el('g', {}, scene), near = el('g', {}, scene);
+
+    sketch(scene, far, (d) => d('line', 40, 456, 960, 456, { ...LINK, bowing: 0.6 }));
+
+    // The works, its pipe and the valve.
+    sketch(scene, far, (d) => {
+      d('line', 404, 146, 404, 246, { ...PEEP, strokeWidth: 2 });                    // fertilizer down to the field
+      d('rectangle', 356, 68, 22, 34, { ...PEEP, ...paper });                        // chimney
+      d('rectangle', 338, 98, 112, 50, { ...PEEP, ...paper });                       // works
+      d('circle', 420, 123, 28, PEEP);
+      d('line', 348, 112, 384, 112, { ...LINK, roughness: 0.8 });
+      d('line', 348, 124, 378, 124, { ...LINK, roughness: 0.8 });
+      d('line', 450, 118, 1000, 118, { ...PEEP, strokeWidth: 5 });                   // the gas pipe runs off to the right
+    });
+    const smoke = el('g', reduced ? {} : { class: 'breathe' }, far);
+    sketch(scene, smoke, (d) => { d('circle', 368, 52, 16, LINK); d('circle', 380, 34, 12, LINK); });
+    // The rest of the village, out past the edges of a phone's view. Nothing here can be touched,
+    // so nothing here has a ring or a pointer.
+    sketch(scene, far, (d) => {
+      for (const [x, w, h] of [[92, 74, 58], [196, 60, 46]]) {                       // two houses
+        d('rectangle', x, 456 - h, w, h, { ...LINK, strokeWidth: 2, bowing: 1 });
+        d('path', `M${x - 8},${456 - h} L${x + w / 2},${456 - h - 34} L${x + w + 8},${456 - h}`, { ...LINK, strokeWidth: 2 });
+      }
+      d('rectangle', 792, 392, 112, 12, { ...LINK, strokeWidth: 2, bowing: 1 });     // the crank bench, for the next beat
+      d('line', 804, 404, 804, 456, { ...LINK, strokeWidth: 2 });
+      d('line', 892, 404, 892, 456, { ...LINK, strokeWidth: 2 });
+      d('circle', 826, 368, 34, { ...LINK, strokeWidth: 2 });
+      d('line', 826, 368, 846, 346, { ...LINK, strokeWidth: 2 });
+    });
+    const VALVE = { x: 606, y: 118, r: 24 };
+    const wheel = el('g', {}, mid);
+    wheel.style.transformOrigin = `${VALVE.x}px ${VALVE.y}px`;
+    wheel.style.transition = reduced ? 'none' : 'transform 260ms cubic-bezier(.3,1.5,.5,1)';
+    sketch(scene, wheel, (d) => {
+      d('circle', VALVE.x, VALVE.y, VALVE.r * 2, { ...PEEP, ...paper });
+      d('line', VALVE.x - VALVE.r, VALVE.y, VALVE.x + VALVE.r, VALVE.y, PEEP);
+      d('line', VALVE.x, VALVE.y - VALVE.r, VALVE.x, VALVE.y + VALVE.r, PEEP);
+      d('circle', VALVE.x, VALVE.y, 9, { ...PEEP, fill: INK, fillStyle: 'solid' });
+    });
+
+    // The field: ten rows, lush.
+    sketch(scene, far, (d) => {
+      coloured(d, OCHRE, 'rectangle', 306, 250, 150, 146);
+      for (let r = 0; r < 10; r++) d('line', 310, 257 + r * 14.6, 452, 257 + r * 14.6, { ...LINK, roughness: 0.9, bowing: 0.6 });
+    });
+
+    // The pile and its post. Five units of height per sack: two flat sacks to a row, ten units a row,
+    // so the top of the pile is always where the post says it is.
+    const PILE = { x: 470, base: 396, cols: 2, sackW: 46, rowH: 10, perSack: 5 };
+    const POST_X = 578;
+    const yAt = (sacks) => PILE.base - sacks * PILE.perSack;
+    sketch(scene, far, (d) => {
+      d('line', POST_X, PILE.base, POST_X, yAt(40) - 14, { ...PEEP, strokeWidth: 3 });
+      for (const n of [0, 10, 20, 30, 40]) d('line', POST_X - 7, yAt(n), POST_X + 7, yAt(n), { ...PEEP, strokeWidth: 2 });
+    });
+    const sackLayer = el('g', {}, mid);
+    const sacks = [];
+    function sackAt(i) {
+      const col = i % PILE.cols, row = Math.floor(i / PILE.cols);
+      const cx = PILE.x + col * PILE.sackW + PILE.sackW / 2 + (row % 2 ? 2 : -1);
+      const cy = PILE.base - row * PILE.rowH - PILE.rowH / 2;
+      const g = el('g', {}, sackLayer);
+      g.style.transformOrigin = `${cx}px ${cy}px`;
+      sketch(scene, g, (d) => {
+        d('ellipse', cx, cy, PILE.sackW - 3, PILE.rowH - 0.5, { ...PEEP, strokeWidth: 1.8, stroke: 'none', ...paper });
+        d('ellipse', cx, cy, PILE.sackW - 3, PILE.rowH - 0.5, { ...PEEP, strokeWidth: 1.8, ...marker(OCHRE, 4) });
+      });
+      return g;
+    }
+    function setSacks(n) {
+      while (sacks.length > n) {                                   // sacks above the limit crumble
+        const g = sacks.pop();
+        if (reduced) { unsketch(g.firstChild); g.remove(); continue; }
+        const side = sacks.length % 2 ? 9 : -9;
+        g.animate([{ opacity: 1, transform: 'translate(0, 0) rotate(0)' }, { opacity: 0, transform: `translate(${side}px, 30px) rotate(${side * 5}deg)` }],
+          { duration: 380, easing: 'ease-in' }).onfinish = () => { unsketch(g.firstChild); g.remove(); };
+      }
+      while (sacks.length < n) {                                   // the Farmer fills it back up
+        const g = sackAt(sacks.length);
+        sacks.push(g);
+        if (!reduced) g.animate([{ opacity: 0, transform: 'translate(-60px, 20px) scale(0.4)' }, { opacity: 1, transform: 'translate(0, 0) scale(1)' }],
+          { duration: 240, delay: (sacks.length % 10) * 18, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' });
+      }
+    }
+    // The cap: the limit, drawn as a bar across the pile that the sacks cannot rise above.
+    const cap = el('g', {}, near);
+    cap.style.transition = reduced ? 'none' : 'transform 320ms cubic-bezier(.3,1.4,.5,1)';
+    sketch(scene, cap, (d) => {
+      d('line', PILE.x - 8, 0, POST_X + 12, 0, { ...PEEP, strokeWidth: 3.5 });
+      d('line', PILE.x - 8, 0, PILE.x - 8, 9, { ...PEEP, strokeWidth: 3 });
+    });
+    const gapLine = el('g', {}, near);
+
+    // The hamlet: ten villagers. You wear the scarf; the Farmer wears the straw hat.
+    const EGG = 'M0,-54 C13,-54 21,-37 21,-25 C21,-12 12,-6 0,-6 C-12,-6 -21,-12 -21,-25 C-21,-37 -13,-54 0,-54 Z';
+    const MOUTH = { happy: 'M-4,-25 Q0,-22 4,-25', flat: 'M-4,-24 L4,-24', sad: 'M-4,-22 Q0,-26 4,-22' };
+    const peeps = [];
+    function peep(x, y, s, extra) {
+      const outer = el('g', { transform: `translate(${x} ${y}) scale(${s})` }, near);
+      const inner = el('g', reduced ? {} : { class: 'breathe' }, outer);
+      inner.style.animationDelay = `${-((x * 7) % 20) / 10}s`;
+      sketch(scene, inner, (d) => {
+        d('line', -7, -8, -8, 0, PEEP);
+        d('line', 7, -8, 8, 0, PEEP);
+        d('path', EGG, { ...PEEP, ...paper });
+      });
+      const eyes = [-7, 7].map((ex) => el('ellipse', { cx: ex, cy: -34, rx: 2.5, ry: 2.5, fill: INK }, inner));
+      const mouth = el('path', { d: MOUTH.happy, fill: 'none', stroke: INK, 'stroke-width': 2, 'stroke-linecap': 'round' }, inner);
+      if (extra) extra(inner);
+      peeps.push({ inner, eyes, mouth, x, y, s });
+    }
+    const scarf = (g) => sketch(scene, g, (d) => {
+      d('path', 'M-17,-19 C-8,-13 8,-13 17,-19', { ...PEEP, strokeWidth: 6 });
+      d('line', 9, -16, 14, -3, { ...PEEP, strokeWidth: 5 });
+    });
+    const strawHat = (g) => sketch(scene, g, (d) => {
+      coloured(d, OCHRE, 'ellipse', 0, -50, 48, 9);
+      coloured(d, OCHRE, 'path', 'M-11,-51 C-11,-66 11,-66 11,-51 Z');
+    });
+    for (let i = 0; i < HAMLET; i++) peep(322 + i * 39.5, 454, i === 1 ? 0.74 : 0.62 + ((i * 7) % 3) * 0.03, i === 0 ? scarf : i === 1 ? strawHat : null);
+    function mood(x) {
+      const m = x < 1.2 ? 'sad' : x < 2.6 ? 'flat' : 'happy';
+      for (const p of peeps) p.mouth.setAttribute('d', MOUTH[m]);
+    }
+    document.addEventListener('pointermove', (ev) => {               // ambience: eyes follow the pointer
+      const m = scene.getScreenCTM();
+      if (!m) return;
+      const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+      for (const p of peeps) {
+        const dx = pt.x - p.x, dy = pt.y - (p.y - 34 * p.s), len = Math.hypot(dx, dy) || 1, k = Math.min(1.6, len / 60);
+        p.eyes.forEach((e, i) => { e.setAttribute('cx', (i ? 7 : -7) + (dx / len) * k); e.setAttribute('cy', -34 + (dy / len) * k); });
+      }
+    });
+
+    // ---- The overlay: notes and live targets are HTML, pinned to world coordinates ----
+    let view = { x0: 100, w: 800, scale: 1 };
+    const pinned = new Set();
+    function pin(node, wx, wy, opts = {}) {
+      node._pin = { wx, wy, ...opts };
+      pinned.add(node);
+      if (!node.parentNode) overlay.appendChild(node);
+      place(node);
+      return node;
+    }
+    function place(node) {
+      const p = node._pin, sx = (p.wx - view.x0) * view.scale, sy = p.wy * view.scale;
+      if (p.box) {                                                 // a ring round a group: a world rectangle
+        node.style.left = `${sx}px`; node.style.top = `${sy}px`;
+        node.style.width = `${p.box[0] * view.scale}px`; node.style.height = `${p.box[1] * view.scale}px`;
+        return;
+      }
+      if (p.size) {                                                // a live target: a square, never under 44 px
+        const side = Math.max(44, p.size * view.scale);
+        node.style.width = node.style.height = `${side}px`;
+        node.style.left = `${sx - side / 2}px`;
+        node.style.top = `${sy - side / 2}px`;
+        return;
+      }
+      const w = node.offsetWidth, h = node.offsetHeight;
+      let left = p.align === 'right' ? sx - w : p.align === 'center' ? sx - w / 2 : sx;
+      let top = p.valign === 'bottom' ? sy - h : p.valign === 'middle' ? sy - h / 2 : sy;
+      left = clamp(left, 4, stage.clientWidth - w - 4);            // a note never leaves the stage
+      top = clamp(top, 4, stage.clientHeight - h - 4);
+      node.style.left = `${left}px`;
+      node.style.top = `${top}px`;
+    }
+    const notes = {};
+    function note(key, text, wx, wy, opts = {}) {
+      if (notes[key]) { pinned.delete(notes[key]); notes[key].remove(); delete notes[key]; }
+      if (text == null) return;
+      // A note is a sentence and counts toward the words on screen. A label is a name or a count on a thing.
+      const p = html('p', { class: `note ${opts.small ? 'small' : ''} ${opts.align === 'right' ? 'right' : ''}`, [opts.label ? 'data-label' : 'data-note']: key });
+      p.textContent = text;
+      notes[key] = pin(p, wx, wy, opts);
+    }
+
+    // A live target is a real button laid over the drawing. The ring is its only decoration.
+    function target(label, wx, wy, size, group) {
+      const b = html('button', { type: 'button', class: 'live', 'aria-label': label, 'data-ring-group': group });
+      const ring = el('svg', { class: 'ring', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, b);
+      sketch(ring, ring, (d) => d('circle', 50, 50, 92, { roughness: 1.6, bowing: 1.2, strokeWidth: 3.2, stroke: INK, strokeLineDash: [9, 7] }));
+      return pin(b, wx, wy, { size });
+    }
+    // One ring round a whole choice: the options are separate buttons, the decision is one.
+    function groupRing(name, wx, wy, ww, wh) {
+      const span = html('span', { class: 'group-ring', 'data-ring': name, 'aria-hidden': 'true' });
+      const svg = el('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }, span);
+      sketch(svg, svg, (d) => d('ellipse', 50, 50, 94, 96, { roughness: 1.4, bowing: 1, strokeWidth: 2.6, stroke: INK, strokeLineDash: [9, 7] }));
+      span._pin = { wx, wy, box: [ww, wh] };
+      pinned.add(span);
+      overlay.appendChild(span);
+      place(span);
+      return span;
+    }
+    function setLive(node, mode) {
+      if (mode) { node.dataset.live = mode; node.tabIndex = 0; node.removeAttribute('aria-disabled'); }
+      else { delete node.dataset.live; node.tabIndex = -1; node.setAttribute('aria-disabled', 'true'); }
+    }
+    function nudge() {
+      for (const n of document.querySelectorAll('.live[data-live="pulse"]:not(.grouped), .group-ring[data-on="pulse"]')) {
+        n.classList.remove('nudge'); void n.offsetWidth; n.classList.add('nudge');
+      }
+    }
+
+    // ---- The rail: the plate and the building ----
+    const plate = $('plate'), plateLabel = $('plateLabel');
+    sketch(plate, plate, (d) => d('ellipse', 66, 78, 118, 24, { ...PEEP, ...paper }));
+    let helpings = null;
+    function setPlate(x) {
+      if (helpings) unsketch(helpings);
+      helpings = sketch(plate, plate, (d) => {
+        for (let i = 0; i < Math.ceil(x - 0.001); i++) {
+          const part = Math.min(1, x - i);                        // the top helping may be a part of one
+          coloured(d, OCHRE, 'ellipse', 66, 70 - i * 15, 22 + 54 * part, 17);
+        }
+      });
+      plateLabel.textContent = say('plate_food', { x: x.toFixed(1) });
+      mood(x);
+    }
+    const building = $('building'), dots = $('buildingDots');
+    sketch(building, building, (d) => d('line', 6, 150, 114, 150, CTRL));
+    for (let f = 1; f <= 7; f++) {
+      const y = 150 - f * 18, g = el('g', f === 1 && !reduced ? { class: 'wobble' } : {}, building);
+      sketch(building, g, (d) => {
+        if (f === 1) d('rectangle', 26, y, 68, 18, { ...CTRL, ...paper });
+        else d('rectangle', 26, y, 68, 18, { ...CTRL, stroke: SOFT, strokeWidth: 1.5, strokeLineDash: [5, 5] });
+      });
+      sketch(dots, dots, (d) => d('rectangle', 3 + (f - 1) * 15, 4, 12, 12, f === 1 ? { ...CTRL, strokeWidth: 1.8, ...paper } : { ...CTRL, stroke: SOFT, strokeWidth: 1.4, strokeLineDash: [3, 3] }));
+    }
+    sketch(building, building, (d) => d('path', 'M20,24 L60,6 L100,24', { ...CTRL, stroke: SOFT, strokeWidth: 1.5, strokeLineDash: [5, 5] }));
+    sketch($('backArt'), $('backArt'), (d) => { d('line', 12, 22, 33, 22, CTRL); d('line', 12, 22, 21, 13, CTRL); d('line', 12, 22, 21, 31, CTRL); });
+
+    // ---- The dock ----
+    const cont = $('continue'), hint = $('hint');
+    function frameButton(btn) {
+      const old = btn.querySelector('svg');
+      if (old) { boilers.delete(old.firstChild); old.remove(); }
+      const w = btn.offsetWidth, h = btn.offsetHeight;
+      const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, width: w, height: h, 'aria-hidden': 'true' });
+      btn.insertBefore(svg, btn.firstChild);
+      sketch(svg, svg, (d) => d('rectangle', 3, 3, w - 6, h - 6, { ...CTRL, ...paper }));
+    }
+
+    // ---- Layout: the stage takes its height from the window, and its width from what is left ----
+    const frameEl = $('frame');
+    function layout() {
+      const W = innerWidth, H = innerHeight;
+      const tall = W < 760 || W / H < 1;
+      frameEl.dataset.layout = tall ? 'tall' : 'wide';
+      let w, h;
+      if (tall) {
+        w = W - 20;
+        const room = H - 32 - 120 - 6 - 6 - 64 - 6;                // what the bar, caption, dock and gaps leave
+        h = room - 44;                                             // the rail row needs at least 44
+        if (w / h < 0.8) h = w / 0.8;                              // never narrower than 4:5: the shot is 400 units wide
+        if (w / h > 2) w = h * 2;                                  // nor wider than 2:1
+        const railH = clamp(room - h, 44, 150);
+        frameEl.dataset.rail = railH >= 140 ? 'big' : 'row';
+        document.documentElement.style.setProperty('--rail-h', `${Math.floor(railH)}px`);
+      } else {
+        h = clamp(H - 36 - 93 - 8 - 68 - 12, 280, 760);
+        w = Math.min(W - 32 - 176 - 16, h * 2);                    // never wider than 2:1: the shot is 1000 units wide
+        if (w / h < 0.8) h = w / 0.8;
+      }
+      w = Math.floor(w); h = Math.floor(h);
+      document.documentElement.style.setProperty('--stage-w', `${w}px`);
+      document.documentElement.style.setProperty('--stage-h', `${h}px`);
+      const frameW = tall ? w : w + 16 + 176;
+      document.documentElement.style.setProperty('--frame-w', `${frameW}px`);
+      // The caption's type size is the largest that keeps the longest line in the script inside the slot.
+      const captionSize = tall ? (frameW >= 366 ? 17 : 16) : frameW >= 866 ? 22 : 20;
+      document.documentElement.style.setProperty('--caption-size', `${captionSize}px`);
+      const vw = 500 * w / h;                                      // the camera: 500 units tall, as wide as the stage allows
+      view = { x0: FOCUS - vw / 2, w: vw, scale: h / 500 };
+      scene.setAttribute('viewBox', `${view.x0} 0 ${vw} 500`);
+      for (const n of pinned) place(n);
+      if (!cont.hidden) frameButton(cont);
+    }
+
+    // ---- The beat ----
+    const html_ = document.documentElement;
+    let step = 0, stop = 0, guess = null, done = false, started = false;
+    const setStep = (n) => { step = n; html_.dataset.step = String(n); };
+    function caption(id) {
+      const c = $('caption');
+      c.textContent = '';
+      const span = html('span', { class: 'in' }, c);
+      span.textContent = say(id);
+    }
+
+    const flags = BET_OPTIONS.map((n) => {
+      const g = el('g', {}, mid);
+      sketch(scene, g, (d) => {
+        d('line', POST_X + 2, yAt(n), POST_X + 20, yAt(n), { ...PEEP, strokeWidth: 2 });
+        d('polygon', [[POST_X + 18, yAt(n) - 13], [POST_X + 46, yAt(n) - 4], [POST_X + 18, yAt(n) + 5]], { ...PEEP, strokeWidth: 2, ...paper });
+      });
+      const b = target(`${n} sacks`, POST_X + 48, yAt(n) - 4, 46, 'bet');
+      b.classList.add('grouped');
+      const label = html('span', { class: 'flag-label', 'data-label': `flag-${n}` }, b);
+      label.textContent = String(n);
+      b.addEventListener('click', () => pick(n));
+      return { n, g, b };
+    });
+    const betRing = groupRing('bet', POST_X + 8, yAt(20) - 36, 84, yAt(0) - yAt(20) + 56);
+    const valve = target('the gas valve', VALVE.x, VALVE.y, 56, 'valve');
+    valve.setAttribute('role', 'slider');
+    valve.setAttribute('aria-valuemin', '0');
+    valve.setAttribute('aria-valuemax', '4');
+    pin(Object.assign(html('p', { class: 'note small', 'data-label': 'gas' }), { textContent: say('f1_gas_label') }), 654, 124, {});
+
+    function applyStop(n) {
+      stop = n;
+      const limit = PILE_AT_STOP[n];
+      wheel.style.transform = `rotate(${n * 50}deg)`;
+      cap.style.transform = `translate(0px, ${yAt(limit) - 3}px)`;
+      setSacks(limit);
+      setPlate(limit / HAMLET);
+      note('count', say('f1_field_count', { sacks: limit, limit }), PILE.x - 6, yAt(limit) - 8, { small: true, valign: 'bottom', label: true });
+      valve.setAttribute('aria-valuenow', String(4 - n));
+      valve.setAttribute('aria-valuetext', `${100 - n * 25}% open`);
+    }
+
+    function pick(n) {
+      if (step !== 0) return;
+      guess = n;
+      for (const f of flags) {
+        setLive(f.b, null);
+        if (f.n !== n) { f.g.style.opacity = 0.22; f.b.style.opacity = 0.3; }
+      }
+      delete betRing.dataset.on;
+      note('q', say('f1_gas_turn'), 694, 48, { align: 'right' });
+      setLive(valve, 'pulse');
+      setStep(1);
+      valve.focus({ preventScroll: true });
+    }
+
+    function turn(dir) {
+      if (step === 0) return nudge();
+      const next = clamp(stop + dir, 0, 4);
+      if (next === stop) return;
+      if (step === 2) note('gap', null);                           // the pile is coming back: the flag and bracket stay, the words go
+      applyStop(next);
+      if (step === 1 && next === 4) verdict();
+      else if (step === 2 && next === 0) finish();
+    }
+
+    function verdict() {
+      setStep(2);
+      const answer = PILE_AT_STOP[4];
+      caption('f1_gas_after');
+      note('q', say('f1_gas_reopen'), 694, 48, { align: 'right' });
+      // The world has answered. Now, and only now, the flag says how far off the guess was:
+      // a bracket from the flag to where the pile stopped, with the two numbers as its label.
+      for (const f of flags) if (f.n !== guess) { f.g.style.opacity = 0; f.b.style.opacity = 0; }
+      const top = Math.min(yAt(guess), yAt(answer));
+      const at = view.w >= 600 ? { x: POST_X + 14, align: 'left' } : { x: 696, align: 'right' };   // a phone has no room right of the post
+      const lift = Math.max(30, 34 / view.scale);                  // clear of the count on the cap, however small the stage
+      if (guess === answer) note('gap', say('ui_bet_right'), at.x, top - lift, { small: true, align: at.align, valign: 'bottom', label: true });
+      else {
+        sketch(scene, gapLine, (d) => {
+          d('line', POST_X + 80, yAt(guess), POST_X + 80, yAt(answer), { ...PEEP, strokeWidth: 2 });
+          d('line', POST_X + 73, yAt(guess), POST_X + 87, yAt(guess), { ...PEEP, strokeWidth: 2 });
+          d('line', POST_X + 73, yAt(answer), POST_X + 87, yAt(answer), { ...PEEP, strokeWidth: 2 });
+        });
+        note('gap', say('ui_bet_gap', { guess, answer }), at.x, top - lift, { small: true, align: at.align, valign: 'bottom', label: true });
+      }
+    }
+
+    function finish() {
+      setStep(3);
+      done = true;
+      html_.dataset.done = 'true';
+      note('q', null);
+      setLive(valve, 'idle');                                      // still a toy, no longer the way forward
+      cont.hidden = false;
+      hint.hidden = false;
+      frameButton(cont);
+      cont.dataset.live = 'pulse';
+      cont.focus({ preventScroll: true });
+    }
+
+    function begin() {
+      setStep(0); done = false; guess = null;
+      html_.dataset.done = 'false';
+      cont.hidden = true; hint.hidden = true; delete cont.dataset.live;
+      while (gapLine.firstChild) unsketch(gapLine.firstChild);
+      note('gap', null);
+      for (const f of flags) { f.g.style.opacity = 1; f.b.style.opacity = 1; setLive(f.b, 'pulse'); }
+      betRing.dataset.on = 'pulse';
+      setLive(valve, null);
+      caption('f1_gas_top');
+      note('q', say('f1_gas_q'), 694, 8, { align: 'right' });
+      applyStop(0);
+      // A new step with one target takes the focus. A choice does not: the stage takes it, so the key
+      // that pressed Continue can never also make the bet. Tab goes to the first option.
+      if (started) stage.focus({ preventScroll: true });
+      started = true;
+    }
+
+    // The valve: click for one stop, drag round it, or use the arrow keys.
+    let drag = null, lastDir = 1;
+    const angleOf = (ev) => {
+      const r = valve.getBoundingClientRect();
+      return Math.atan2(ev.clientY - (r.top + r.height / 2), ev.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+    };
+    const suggested = () => (step === 2 ? -1 : step === 3 ? (stop === 4 ? -1 : stop === 0 ? 1 : lastDir) : 1);
+    valve.addEventListener('pointerdown', (ev) => {
+      if (!valve.dataset.live) return;
+      valve.setPointerCapture(ev.pointerId);
+      drag = { angle: angleOf(ev), turned: false };
+    });
+    valve.addEventListener('pointermove', (ev) => {
+      if (!drag) return;
+      let delta = angleOf(ev) - drag.angle;
+      if (delta > 180) delta -= 360; else if (delta < -180) delta += 360;
+      if (Math.abs(delta) < 45) return;
+      drag.angle = angleOf(ev);
+      drag.turned = true;
+      lastDir = delta > 0 ? 1 : -1;
+      turn(lastDir);                                               // clockwise shuts it
+    });
+    const release = () => {
+      if (drag && !drag.turned) { lastDir = suggested(); turn(lastDir); }
+      drag = null;
+    };
+    valve.addEventListener('pointerup', release);
+    valve.addEventListener('pointercancel', () => { drag = null; });
+    valve.addEventListener('keydown', (ev) => {
+      if (!valve.dataset.live) return;
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowLeft') { ev.preventDefault(); turn(1); }
+      else if (ev.key === 'ArrowUp' || ev.key === 'ArrowRight') { ev.preventDefault(); turn(-1); }
+      else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); lastDir = suggested(); turn(lastDir); }
+    });
+
+    // Continue: the button, or space, Enter or the right arrow. In the game this goes to the next beat.
+    cont.addEventListener('click', begin);
+    // A tap where Continue will be, before the beat is done, shows where to act instead.
+    cont.parentElement.addEventListener('click', (ev) => { if (!done && !ev.target.closest('.back')) nudge(); });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.defaultPrevented) return;
+      if (ev.key !== ' ' && ev.key !== 'Enter' && ev.key !== 'ArrowRight') return;
+      const onLive = document.activeElement && document.activeElement.matches('.live[data-live], .bar button');
+      if (onLive && ev.key !== 'ArrowRight') return;              // let the focused control have its key
+      ev.preventDefault();
+      if (done) begin(); else nudge();                            // not yet: show where to act
+    });
+
+    layout();
+    begin();
+    addEventListener('resize', layout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+    window.__frame = { get step() { return step; }, get stop() { return stop; }, get done() { return done; }, get view() { return view; } };
+  }
+})();
+</script>
+</body>
+</html>

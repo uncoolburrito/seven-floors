@@ -732,3 +732,320 @@ export function cardIsRight(cardId: string, floor: number): boolean {
   const card = FLOOR_CARDS.find((c) => c.id === cardId);
   return !!card && card.accept.includes(floor);
 }
+
+/* ================================================================== */
+/* v2 — additions for the playable slice: chapter 0, floors 1 and 5    */
+/*                                                                    */
+/* Specified in docs/HANDOFF-v2.md. Nothing above this line changed,   */
+/* so v1 plays exactly as before. New promises are tested in           */
+/* kernel.v2.test.ts.                                                  */
+/* ================================================================== */
+
+/* -- Chapter 0 ------------------------------------------------------ */
+
+/** What came out of the £3.94 toaster, and how long the home-made one ran (script 0.2, 0.3). */
+export const TOASTER = { parts: 400, materials: 100, ranSeconds: 5 } as const;
+
+/* -- Floor 1: the pile ---------------------------------------------- */
+
+/** The five stops of the gas valve, from fully open to shut. */
+export const GAS_STOPS = [1, 0.75, 0.5, 0.25, 0] as const;
+
+/** The ten people this field feeds (script 2.1). */
+export const HAMLET = 10;
+
+/* -- The plate ------------------------------------------------------ */
+
+/**
+ * Extra helpings that later floors put on the plate, on top of food.
+ * TOY NUMBERS, PROPOSED: the owner approves or changes these (HANDOFF-v2 §3.3, §10).
+ */
+export const PLATE_EXTRAS = {
+  /** Coins let strangers trade: one helping once the ring of six has cleared. */
+  money: 1,
+  /** A standing bank has funded the toaster works: one helping while it stands. */
+  bank: 1,
+} as const;
+
+export interface PlateInput {
+  villagers: number;
+  sacks: number;
+  /** True once the coin has gone round the ring. */
+  money?: boolean;
+  /** True while the bank stands. */
+  bank?: boolean;
+}
+
+/** THE PLATE: how well one villager lives, in helpings. 1 means exactly enough. */
+export function plate(input: PlateInput): number {
+  const { villagers, sacks, money = false, bank = false } = input;
+  return foodPerHead(villagers, sacks) + (money ? PLATE_EXTRAS.money : 0) + (bank ? PLATE_EXTRAS.bank : 0);
+}
+
+/* -- The lines: shared helpers --------------------------------------- */
+
+/**
+ * A ring where everyone is linked to the `k` villagers on each side.
+ * With k = 3 this is the ring knowledgeRun builds for chapter 3.
+ */
+export function ringLinks(n: number, k = 3): Array<[number, number]> {
+  const reach = Math.min(Math.max(0, Math.floor(k)), Math.floor(n / 2));
+  const links: Array<[number, number]> = [];
+  for (let i = 0; i < n; i++) {
+    for (let d = 1; d <= reach; d++) {
+      // Directly opposite on an even ring: one link, not two.
+      if (2 * d === n && i >= n / 2) continue;
+      links.push([i, (i + d) % n]);
+    }
+  }
+  return links;
+}
+
+/**
+ * Something spreads along the lines, one hop at a time.
+ * waves[0] is [start], waves[1] is everyone one line away, and so on.
+ * Villagers no line can reach are in no wave.
+ */
+export function hopsFrom(n: number, links: ReadonlyArray<readonly [number, number]>, start: number): number[][] {
+  const neighbours: number[][] = Array.from({ length: n }, () => []);
+  for (const [a, b] of links) {
+    neighbours[a]!.push(b);
+    neighbours[b]!.push(a);
+  }
+  const seen = new Set<number>([start]);
+  const waves: number[][] = [[start]];
+  let frontier = [start];
+  while (frontier.length > 0) {
+    const next: number[] = [];
+    for (const v of frontier) {
+      for (const w of neighbours[v]!) {
+        if (seen.has(w)) continue;
+        seen.add(w);
+        next.push(w);
+      }
+    }
+    if (next.length > 0) waves.push(next.slice().sort((a, b) => a - b));
+    frontier = next;
+  }
+  return waves;
+}
+
+/* -- Floor 5: the cheat, season by season ---------------------------- */
+
+/** The town sizes on the town's edge. The first is the village. */
+export const TOWN_SIZES = [30, 150, 1000, 10000, 1000000] as const;
+
+export interface CheatSeason {
+  /** 1 for the first season. */
+  season: number;
+  /** Share of the town still willing to trade with the cheat as the season starts. 1 is everyone. */
+  willing: number;
+  /** What the cheat gains this season (a loss, with the sheriff watching). */
+  took: number;
+  /** The cheat's haul so far, not rounded. Round it for display. */
+  cheat: number;
+  /** An honest villager's haul so far. */
+  honest: number;
+  /** How many of the others have heard by the end of the season. */
+  heard: number;
+  /** The same as a share of the town, 0 to 1. Draw this much of the town as having heard. */
+  heardShare: number;
+}
+
+/**
+ * cheatHaulBySeason with its workings shown, so the stage can draw who has heard.
+ * The `cheat` column is exactly cheatHaulBySeason.
+ */
+export function cheatSeasons(townSize: number, sheriff = false, seasons: number = TRADE.seasons): CheatSeason[] {
+  const others = Math.max(1, townSize - 1);
+  let heard = 0;
+  let haul = 0;
+  const out: CheatSeason[] = [];
+  for (let s = 0; s < seasons; s++) {
+    const stillTrades = 1 - Math.min(1, heard / others);
+    const perAttempt = sheriff ? TRADE.cheat - TRADE.caught * TRADE.fine : TRADE.cheat;
+    haul += stillTrades * perAttempt;
+    heard = Math.min(others, heard + stillTrades * TRADE.gossipReach);
+    out.push({
+      season: s + 1,
+      willing: stillTrades,
+      took: stillTrades * perAttempt,
+      cheat: haul,
+      honest: honestHaul(s + 1),
+      heard,
+      heardShare: heard / others,
+    });
+  }
+  return out;
+}
+
+/** Does the cheat end up richer than an honest villager in a town this size? */
+export function cheatBeatsHonest(townSize: number, sheriff = false, seasons: number = TRADE.seasons): boolean {
+  return cheatHaul(townSize, sheriff, seasons) > honestHaul(seasons);
+}
+
+/** Share of a town that one person's gossip reaches. 1 in the village; a speck in a city. */
+export function gossipReachShare(townSize: number): number {
+  return Math.min(1, TRADE.gossipReach / Math.max(1, townSize - 1));
+}
+
+/* -- Floor 5: the ring of strangers ---------------------------------- */
+
+export interface SwapAnswer {
+  /** True only in a ring of two. */
+  ok: boolean;
+  /** Who says no, or -1. */
+  refuser: number;
+  /** The good they were offered (the number of the stranger who makes it). */
+  offered: number;
+  /** The good they want instead. */
+  wants: number;
+}
+
+/**
+ * Stranger `a` offers stranger `b` a swap. Each makes the good with their own number
+ * and wants the next one's. Whoever says no says: "I don't want your [offered]. I want [wants]."
+ */
+export function ringSwap(n: number, a: number, b: number): SwapAnswer {
+  const wants = (i: number): number => (i + 1) % n;
+  if (wants(b) !== a) return { ok: false, refuser: b, offered: a, wants: wants(b) };
+  if (wants(a) !== b) return { ok: false, refuser: a, offered: b, wants: wants(a) };
+  return { ok: true, refuser: -1, offered: a, wants: wants(b) };
+}
+
+/** coinRing's six trades with the coin dropped on any stranger. It still comes home. */
+export function coinRingFrom(n: number, start: number): RingTrade[] {
+  const shift = ((Math.floor(start) % n) + n) % n;
+  return coinRing(n).trades.map((t) => ({ buyer: (t.buyer + shift) % n, seller: (t.seller + shift) % n }));
+}
+
+/* -- Floor 5: the bank, with the player free to move ------------------ */
+
+/** The bank of script 5.5: twenty coins left with the Trader, two kept in the vault, eighteen lent. */
+export const BANK = { depositors: 20, vault: 2 } as const;
+
+export interface BankPatches {
+  depositors?: number;
+  vault?: number;
+  lender?: boolean;
+  insurance?: boolean;
+}
+
+export interface BankLiveResult extends BankResult {
+  /** The player's place in line, 1 for the front. null if they never joined. */
+  playerPlace: number | null;
+}
+
+/**
+ * bankRun, with the player able to get in line at any moment.
+ * `joinsAt` is how long the line is when the player joins it: 1 is straight after the nervous one.
+ * null means never. If the line never gets that long, the player never joins either.
+ * bankRunJoiningAt(1) is bankRun({ playerJoins: true }); bankRunJoiningAt(null) is bankRun({ playerJoins: false }).
+ */
+export function bankRunJoiningAt(joinsAt: number | null, opts: BankPatches = {}): BankLiveResult {
+  const { depositors = BANK.depositors, vault = BANK.vault, lender = false, insurance = false } = opts;
+  const PLAYER = 1;
+  const queue: number[] = [0];
+  const calmAt = lender ? 5 : Infinity;
+  const wantsIn = joinsAt !== null && joinsAt >= 1;
+
+  let moved = true;
+  while (moved) {
+    moved = false;
+    if (wantsIn && !queue.includes(PLAYER) && queue.length >= (joinsAt as number)) {
+      queue.push(PLAYER);
+      moved = true;
+      continue;
+    }
+    if (insurance || queue.length >= calmAt) continue;
+    for (let i = 2; i < depositors; i++) {
+      if (queue.includes(i)) continue;
+      if (queue.length >= i - 1) {
+        queue.push(i);
+        moved = true;
+        break;
+      }
+    }
+  }
+
+  const canPay = lender ? queue.length : Math.min(vault, queue.length);
+  const paid = queue.slice(0, canPay);
+  const failed = queue.length > canPay;
+  const everyone = Array.from({ length: depositors }, (_, i) => i);
+  const unpaid = failed ? everyone.filter((i) => !paid.includes(i)) : [];
+  const playerPaid = paid.includes(PLAYER);
+  const at = queue.indexOf(PLAYER);
+  return {
+    queue,
+    paid,
+    unpaid,
+    failed,
+    playerPaid,
+    playerKeepsCoin: playerPaid || !failed,
+    playerPlace: at === -1 ? null : at + 1,
+  };
+}
+
+/* -- Name it: the three stamps --------------------------------------- */
+
+export type Stamp = 'limit' | 'invention' | 'dependency';
+
+/**
+ * Which things on the stage each stamp belongs on, floor by floor.
+ * The names are stage object ids. Floor 5 is the designer's reading of script 5.3 to 5.8:
+ * the owner confirms it (HANDOFF-v2 §10).
+ */
+export const STAMP_TARGETS: Readonly<Record<number, Readonly<Record<Stamp, readonly string[]>>>> = {
+  1: { limit: ['post'], invention: ['works'], dependency: ['valve'] },
+  5: { limit: ['reach'], invention: ['coin', 'bank'], dependency: ['promise'] },
+};
+
+export function stampIsRight(floor: number, stamp: Stamp, target: string): boolean {
+  return STAMP_TARGETS[floor]?.[stamp].includes(target) ?? false;
+}
+
+/* -- Bets in the slice ------------------------------------------------ */
+
+export type SliceBet = 'f1_work' | 'f1_gas' | 'f1_heat' | 'f5_gossip' | 'f5_town' | 'f5_coin';
+
+/** The options on offer, in the order they are drawn. */
+export const SLICE_BET_OPTIONS = {
+  f1_work: ['twice', 'bit', 'none'],
+  f1_gas: ['20', '10', '0'],
+  f1_heat: ['30s', '3m', '25m'],
+  f5_gossip: ['cheat', 'honest'],
+  f5_town: ['cheat', 'honest'],
+  f5_coin: ['6', '3', '1'],
+} as const;
+
+const HEAT_OPTION_SECONDS = { '30s': 30, '3m': 180, '25m': 1500 } as const;
+
+/** The option the world will show to be right. Worked out from the rules above, never typed in. */
+export function sliceBetAnswer(bet: SliceBet): string {
+  switch (bet) {
+    case 'f1_work': {
+      // Work twice as hard on a field that is already at its limit.
+      const limit = fieldLimit(false);
+      const extra = harvest(2 * limit, limit) - harvest(limit, limit);
+      return extra >= limit ? 'twice' : extra > 0 ? 'bit' : 'none';
+    }
+    case 'f1_gas':
+      return String(fieldLimit(true, GAS_STOPS[GAS_STOPS.length - 1]));
+    case 'f1_heat': {
+      const need = crankMinutesForToast() * 60;
+      let best: keyof typeof HEAT_OPTION_SECONDS = '30s';
+      for (const key of SLICE_BET_OPTIONS.f1_heat) {
+        if (Math.abs(Math.log(HEAT_OPTION_SECONDS[key] / need)) < Math.abs(Math.log(HEAT_OPTION_SECONDS[best] / need))) {
+          best = key;
+        }
+      }
+      return best;
+    }
+    case 'f5_gossip':
+      return cheatBeatsHonest(TOWN_SIZES[0]) ? 'cheat' : 'honest';
+    case 'f5_town':
+      return cheatBeatsHonest(TOWN_SIZES[3]) ? 'cheat' : 'honest';
+    case 'f5_coin':
+      return String(coinRing(6).coinsNeeded);
+  }
+}
