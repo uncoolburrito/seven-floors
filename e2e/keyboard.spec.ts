@@ -101,6 +101,73 @@ test.describe('V0 keyboard and focus rules', () => {
     expect(await page.evaluate(() => window.__game?.slideId)).toBe('c1_valve');
   });
 
+  test('Enter or Space continues from a slider, and the right arrow still moves it', async ({ page }) => {
+    for (const key of ['Enter', 'Space']) {
+      await page.goto('/world/?slide=c1_valve&fast=1');
+      const dial = page.getByTestId('dial-gas');
+      await dial.focus();
+      for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+      await expect(page.getByTestId('next')).toBeVisible();
+      await expect(dial).toBeFocused();
+
+      await page.keyboard.press('ArrowRight');
+      expect(await dial.inputValue()).toBe('4');
+      expect(await page.evaluate(() => window.__game?.slideId)).toBe('c1_valve');
+
+      await page.keyboard.press(key);
+      await expect.poll(() => page.evaluate(() => window.__game?.slideId)).toBe('c1_crank');
+    }
+  });
+
+  test('after a bet made with Enter, Enter continues', async ({ page }) => {
+    await page.goto('/world/?slide=c1_work&fast=1');
+    const bet = page.getByTestId('bet-bit');
+    await expect(bet).toBeVisible();
+    await bet.focus();
+
+    // A real press lasts about 90 ms, so Continue appears while Enter is still down
+    // and focus is left on a bet button that has just been switched off.
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(90);
+    await page.keyboard.up('Enter');
+    await expect(page.getByTestId('next')).toBeVisible();
+    expect(await page.evaluate(() => window.__game?.slideId)).toBe('c1_work');
+
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.__game?.slideId)).toBe('c1_recipe');
+  });
+
+  test('after a hold finished with Space, a fresh Space continues', async ({ page }) => {
+    await page.goto('/world/?slide=c1_recipe&fast=1');
+    await page.getByTestId('use-recipe').click();
+    const hold = page.getByTestId('hold-harvest');
+    await expect(hold).toBeVisible();
+    await hold.focus();
+
+    await page.keyboard.down('Space');
+    await expect(page.getByTestId('next')).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(200);
+    await page.keyboard.up('Space');
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => window.__game?.slideId)).toBe('c1_recipe');
+
+    await page.keyboard.press('Space');
+    await expect.poll(() => page.evaluate(() => window.__game?.slideId)).toBe('c1_valve');
+  });
+
+  test('the picture stops refusing to scroll once the ten seconds are cranked', async ({ page }) => {
+    await page.goto('/world/?slide=c1_crank&fast=1');
+    const picture = page.locator('.stage-wrap');
+    await expect(picture).toHaveCSS('touch-action', 'none');
+
+    await page.getByTestId('bet-25m').click();
+    const crank = page.getByTestId('crank-mash');
+    await crank.dispatchEvent('pointerdown');
+    await expect(page.getByTestId('burn-diesel')).toBeVisible({ timeout: 5000 });
+    await crank.dispatchEvent('pointerup');
+    await expect(picture).not.toHaveCSS('touch-action', 'none');
+  });
+
   test('mashing crank-mash repeatedly counts as cranking', async ({ page }) => {
     await page.goto('/world/?slide=c1_crank&fast=1');
     await page.getByTestId('bet-25m').click();

@@ -293,10 +293,13 @@ export const c1Slides: Slide[] = [
       const prevWrapTouch = stageWrap?.style.touchAction ?? '';
       stageSvg.style.touchAction = 'none';
       if (stageWrap) stageWrap.style.touchAction = 'none';
-      ctx.signal.addEventListener('abort', () => {
+      // The picture refuses to scroll only while the ten seconds are being cranked. On a small phone
+      // the diesel button and Continue are below the fold, and a swipe on the picture has to reach them.
+      const letStageScroll = () => {
         stageSvg.style.touchAction = prevSvgTouch;
         if (stageWrap) stageWrap.style.touchAction = prevWrapTouch;
-      }, { once: true });
+      };
+      ctx.signal.addEventListener('abort', letStageScroll, { once: true });
 
       const startCrankToy = () => {
         const crank = propCrank(ctx.rc);
@@ -344,6 +347,7 @@ export const c1Slides: Slide[] = [
 
           if (crankSeconds >= 10 && !unlockedDiesel) {
             unlockedDiesel = true;
+            letStageScroll();
             if (chosenOpt) {
               bet.setReaction(formatWord(`c1_crank_r_${chosenOpt}` as keyof typeof words));
             }
@@ -370,20 +374,25 @@ export const c1Slides: Slide[] = [
           }
         };
 
-        let lastMashClickAt = 0;
-        let holdRafTicks = 0;
-        const mashBtn = ctx.ui.btn('c1_crank_mash', () => {
-          // If this click ended a genuine rAF hold, the hold already counted the elapsed time.
-          if (holdRafTicks > 0) {
-            holdRafTicks = 0;
-            lastMashClickAt = performance.now();
-            return;
-          }
+        // The button runs one clock, whether it is held or mashed, and every path below goes through
+        // it, so no stretch of time is counted twice. Held: each frame counts. Mashed: the time since
+        // the last press counts too, up to MASH_GAP_S, so two presses a second or more take the same
+        // ten seconds as holding. A real press lasts 60 to 100 ms. Counting only the time the button
+        // was down made mashing take 27 seconds at six presses a second, and 80 at two.
+        const MASH_GAP_S = 0.6;
+        let lastActiveAt = 0; // the last moment the button's clock was read
+        let lastReleaseAt = 0;
+        const creditSince = (capS: number) => {
           const now = performance.now();
-          const gap = lastMashClickAt > 0 ? (now - lastMashClickAt) / 1000 : 0.15;
-          lastMashClickAt = now;
-          const credit = Math.min(0.4, Math.max(0.02, gap));
-          addWork(credit * speedMult, 60);
+          const gap = lastActiveAt > 0 ? Math.min(capS, Math.max(0, (now - lastActiveAt) / 1000)) : 0;
+          lastActiveAt = now;
+          addWork(gap * speedMult, gap * 360);
+        };
+        const mashBtn = ctx.ui.btn('c1_crank_mash', () => {
+          // A click that ends a press: the press has been counted already.
+          if (performance.now() - lastReleaseAt < 80) return;
+          // A click with no press behind it (a screen reader, or a script) counts as a press.
+          creditSince(MASH_GAP_S);
         }, 'crank-mash');
         mashBtn.el.style.touchAction = 'none';
         mashBtn.el.style.userSelect = 'none';
@@ -391,25 +400,23 @@ export const c1Slides: Slide[] = [
         const startHold = () => {
           if (holdingBtn || usedDiesel) return;
           holdingBtn = true;
-          holdRafTicks = 0;
-          let prev = performance.now();
-          const tick = (now: number) => {
+          creditSince(MASH_GAP_S); // the time the button was up since the last press
+          const tick = () => {
             if (!holdingBtn || usedDiesel || ctx.signal.aborted) {
               holdingBtn = false;
               return;
             }
-            const dt = Math.min(0.15, Math.max(0, (now - prev) / 1000));
-            prev = now;
-            holdRafTicks++;
-            lastMashClickAt = now;
-            addWork(dt * speedMult, dt * 360);
+            creditSince(0.15); // one frame; the cap covers a tab that was in the background
             holdRaf = requestAnimationFrame(tick);
           };
           holdRaf = requestAnimationFrame(tick);
         };
         const stopHold = () => {
+          if (!holdingBtn) return;
           holdingBtn = false;
           cancelAnimationFrame(holdRaf);
+          lastReleaseAt = performance.now();
+          if (!ctx.signal.aborted) creditSince(0.15); // the part of a frame before the release
         };
         mashBtn.el.addEventListener('pointerdown', () => {
           startHold();
