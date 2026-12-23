@@ -86,6 +86,8 @@ export class Slideshow {
   private abortCtrl: AbortController | null = null;
   private lastKernel: { name: string; result: unknown } | null = null;
   private debugEl: HTMLDivElement | null = null;
+  private activeNextBtn: HTMLButtonElement | null = null;
+  private onDocKeyDown: (ev: KeyboardEvent) => void;
 
   constructor(
     slides: Slide[],
@@ -114,6 +116,25 @@ export class Slideshow {
       store,
       lastKernelResult: null,
     };
+
+    this.onDocKeyDown = (ev: KeyboardEvent) => {
+      if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key !== ' ' && ev.key !== 'Enter' && ev.key !== 'ArrowRight') return;
+      const active = document.activeElement as HTMLElement | null;
+      if (active) {
+        if (active.matches('input, textarea, select')) return;
+        if (ev.key !== 'ArrowRight' && active.matches('button, a, [role="button"], [tabindex="0"]')) {
+          return;
+        }
+      }
+      if (this.activeNextBtn && this.activeNextBtn.isConnected && !this.activeNextBtn.disabled) {
+        ev.preventDefault();
+        this.activeNextBtn.click();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('keydown', this.onDocKeyDown);
+    }
   }
 
   private updateDebug(slideId: string): void {
@@ -176,6 +197,7 @@ export class Slideshow {
     this.controlsEl.textContent = '';
     this.afterEl.textContent = '';
     this.nextRowEl.textContent = '';
+    this.activeNextBtn = null;
     this.topEl.textContent = '';
     this.bottomEl.textContent = '';
 
@@ -228,6 +250,31 @@ export class Slideshow {
       p.className = 'words-after-line';
       p.appendChild(renderWords(id, vars));
       self.afterEl.appendChild(p);
+    };
+
+    const shouldFocusNewControl = (): boolean => {
+      if (typeof document === 'undefined') return false;
+      const ae = document.activeElement as HTMLElement | null;
+      if (!ae || ae === document.body || !ae.isConnected) return true;
+      if (ae instanceof HTMLButtonElement && ae.disabled) return true;
+      if (ae.matches('input[type="range"]')) return false;
+      if (ae.closest('.controls-area') && !ae.matches('input, select, textarea')) return false;
+      return true;
+    };
+
+    const focusLater = (el: HTMLElement | null | undefined, force = false) => {
+      if (!el) return;
+      requestAnimationFrame(() => {
+        if (!el.isConnected || signal.aborted) return;
+        if (el instanceof HTMLButtonElement && el.disabled) return;
+        const ae = document.activeElement as HTMLElement | null;
+        if (force) {
+          if (ae instanceof HTMLInputElement && ae.type === 'range') return;
+        } else if (!shouldFocusNewControl()) {
+          return;
+        }
+        el.focus({ preventScroll: true });
+      });
     };
 
     const ctx: Ctx = {
@@ -286,6 +333,7 @@ export class Slideshow {
           self.controlsEl.textContent = '';
           self.afterEl.textContent = '';
           self.nextRowEl.textContent = '';
+          self.activeNextBtn = null;
         },
         add(el: HTMLElement) {
           self.controlsEl.appendChild(el);
@@ -321,6 +369,8 @@ export class Slideshow {
             },
           });
           self.nextRowEl.appendChild(b.el);
+          self.activeNextBtn = b.el;
+          focusLater(b.el, true);
           return b.el;
         },
         btn(id: WordId, onClick: () => void, testId?: string) {
@@ -330,26 +380,31 @@ export class Slideshow {
             onClick,
           });
           self.controlsEl.appendChild(b.el);
+          focusLater(b.el);
           return b;
         },
         bet(cfg: BetConfig) {
           const b = createBet(cfg);
           self.controlsEl.appendChild(b.el);
+          focusLater(b.el.querySelector('button'));
           return b;
         },
         dial<T = number>(opts: DialOptions<T>) {
           const d = createDial(opts);
           self.controlsEl.appendChild(d.el);
+          focusLater(d.el.querySelector('input'));
           return d;
         },
         toggle(opts: SwitchOptions) {
           const s = createSwitch(opts);
           self.controlsEl.appendChild(s.el);
+          focusLater(s.el.querySelector('input'));
           return s;
         },
         hold(opts: HoldButtonOptions) {
           const h = createHoldButton(opts);
           self.controlsEl.appendChild(h.el);
+          focusLater(h.el);
           return h;
         },
         pickForMe(onPick: () => void) {
