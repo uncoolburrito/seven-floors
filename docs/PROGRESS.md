@@ -8,14 +8,14 @@ Specified in `docs/HANDOFF-v2.md`. v1's log is below and is not to be edited.
 
 ## Status
 
-- Current milestone: none started. V1 (the frame and the skeleton) is next.
-- Last gate passed: none.
+- Current milestone: V1 (the frame and the skeleton) complete on branch `v2`. Waiting at **Gate B** for owner review against `docs/frame-reference.html`.
+- Last gate passed: V0 tagged `gate-a` on `main` (`f1f0490`).
 
 | Milestone | State | Gate |
 |---|---|---|
 | V0: an afternoon on v1 (optional) | done (`gate-a` tag on `main`) | owner puts live for Gate A |
 | Gate A: five people play v1 | waiting for the owner | must pass before V2 starts |
-| V1: the frame and the skeleton | not started | B: the owner compares it with `docs/frame-reference.html` |
+| V1: the frame and the skeleton | done on branch `v2` | B: owner compares `/world/v2/` with `docs/frame-reference.html` |
 | V2: the pile, chapter 0 and floor 1 | not started | the owner plays floor 1 |
 | V3: the lines, the bridge, floor 5 and the end | not started | |
 | V4: polish | not started | C: five people play the slice |
@@ -30,13 +30,14 @@ Specified in `docs/HANDOFF-v2.md`. v1's log is below and is not to be edited.
 
 ## Done
 
+- V1 on branch `v2`: built `v2/index.html` and `v2/sketchbook/index.html` (`noindex`, added to `vite.config.ts`), table-parameterized `formatWordFromTable` in `src/engine/words.ts`, `src/v2/` core (`config.ts`, `types.ts`, `words.ts`, `content/aria.en.ts`, `world.ts` with `seven_floors_v2` + unknown-beat discard, `styles/frame.css` matching corrected `docs/frame-reference.html` phone rail, `frame.ts`, `scene.ts`, `notes.ts`, `rail.ts`, `live.ts` with all 3 ring states + 5 gestures + arrow-key choice navigation, `beat.ts`, `floors/skeleton.ts` borrowing `f1_gas` with >=1% stage change on every beat), full interactive `/world/v2/sketchbook/`, `src/v2/world.test.ts`, `e2e/v2/skeleton.spec.ts`, and `e2e/v2/sketchbook.spec.ts`. Clipped `.stage > svg` to `overflow: hidden` so neighbouring plots cannot bleed across the rail on wide viewports.
 - V0 (on v1): moved Continue directly under words on `>= 960px`, added Space/Enter/ArrowRight continue and focus routing (`4e855d7`); stripped 21 decorative peep `onTap` cursors and disabled dead stage targets on exit in `c1_field`, `c1_work`, `c1_wrap`, `c4_break`, `c9_which`, `c9_big` (`a886002`); delayed bet reactions until after simulations in `c1_crank`, `c3_size`, `c4_split`, `c6_take`, slowed `c5_cheat` (600ms/350ms + 350ms/wave gossip), `c5_run` (beat 5.6 timings), and `c6_sheriff` (10 seasons, 600ms/350ms), and changed `c1_crank` to 10 real seconds of active cranking or holding. All checks pass (typecheck, words, audit, ids, 127 unit tests, build, 68 Playwright tests passing across Chromium, Firefox, WebKit).
 - Committed v2 pack + `docs/frame-reference.html` phone-rail spacing fix (`033a2f9`).
 
 ## Next
 
-- Owner: section 10 of the v2 handoff, starting with the new lines and gate A.
-- Agent: V1.
+- Owner: Gate A playtest on `gate-a` (`main`), Gate B review comparing `/world/v2/` (and `/world/v2/sketchbook/`) against `docs/frame-reference.html` on laptop and phone, and §10 line/number confirmations.
+- Agent: wait at Gate B (and Gate A) before starting V2.
 
 ## Questions for the owner
 

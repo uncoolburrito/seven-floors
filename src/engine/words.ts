@@ -31,10 +31,20 @@ export function getRawWord(id: WordId): string {
 }
 
 export function formatWord(id: WordId, vars: WordVars = {}): string {
-  let raw: string = words[id];
+  return formatWordFromTable(words, id, vars);
+}
+
+/** Shared table-agnostic formatter so v2 can pass its own strictly typed words table. */
+export function formatWordFromTable<Id extends string>(
+  table: Readonly<Record<Id, string>>,
+  id: Id,
+  vars: WordVars = {},
+): string {
+  let raw: string = table[id];
   raw = raw.replace(/\{([a-z]+)\}/g, (_, k: string) => {
     const key = k as CastKey;
-    return key in CAST_WORD ? words[CAST_WORD[key]] : `{${k}}`;
+    const castId = CAST_WORD[key] as string | undefined;
+    return castId && castId in table ? table[castId as Id] : `{${k}}`;
   });
   raw = raw.replace(/\[([a-zA-Z0-9_]+)\]/g, (_, name: string) => {
     if (name in vars) return String(vars[name]);
