@@ -119,6 +119,7 @@ html, body {
 .words-top {
   font-size: 22px;
   line-height: 1.38;
+  outline: none;
 }
 
 .words-bottom {

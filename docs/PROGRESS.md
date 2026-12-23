@@ -13,7 +13,7 @@ Specified in `docs/HANDOFF-v2.md`. v1's log is below and is not to be edited.
 
 | Milestone | State | Gate |
 |---|---|---|
-| V0: an afternoon on v1 (optional) | done (4e855d7, a886002, next commit) | owner puts live for Gate A |
+| V0: an afternoon on v1 (optional) | done (`gate-a` tag on `main`) | owner puts live for Gate A |
 | Gate A: five people play v1 | waiting for the owner | must pass before V2 starts |
 | V1: the frame and the skeleton | not started | B: the owner compares it with `docs/frame-reference.html` |
 | V2: the pile, chapter 0 and floor 1 | not started | the owner plays floor 1 |

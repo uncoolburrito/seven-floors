@@ -287,10 +287,21 @@ export const c1Slides: Slide[] = [
         },
       });
 
+      const stageSvg = ctx.stage.svg;
+      const stageWrap = stageSvg.parentElement;
+      const prevSvgTouch = stageSvg.style.touchAction;
+      const prevWrapTouch = stageWrap?.style.touchAction ?? '';
+      stageSvg.style.touchAction = 'none';
+      if (stageWrap) stageWrap.style.touchAction = 'none';
+      ctx.signal.addEventListener('abort', () => {
+        stageSvg.style.touchAction = prevSvgTouch;
+        if (stageWrap) stageWrap.style.touchAction = prevWrapTouch;
+      }, { once: true });
+
       const startCrankToy = () => {
         const crank = propCrank(ctx.rc);
-        const crankHit = svgEl('circle', { cx: 0, cy: 0, r: 72, fill: 'transparent', 'pointer-events': 'all' });
-        const crankWrap = svgEl('g', { transform: 'translate(290 275) scale(1.35)', style: 'cursor:grab' }, crankHit, crank.g);
+        const crankHit = svgEl('circle', { cx: 0, cy: 0, r: 72, fill: 'transparent', 'pointer-events': 'all', style: 'touch-action:none;' });
+        const crankWrap = svgEl('g', { transform: 'translate(290 275) scale(1.35)', style: 'cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;' }, crankHit, crank.g);
         const toasterWrap = svgEl('g', { transform: 'translate(585 295) scale(1.45)' });
         toasterWrap.appendChild(propToaster(ctx.rc, { colour: FLOOR_COLOURS[1] }));
         const wire = svgEl('path', {
@@ -359,10 +370,28 @@ export const c1Slides: Slide[] = [
           }
         };
 
-        const mashBtn = ctx.ui.btn('c1_crank_mash', () => {}, 'crank-mash');
+        let lastMashClickAt = 0;
+        let holdRafTicks = 0;
+        const mashBtn = ctx.ui.btn('c1_crank_mash', () => {
+          // If this click ended a genuine rAF hold, the hold already counted the elapsed time.
+          if (holdRafTicks > 0) {
+            holdRafTicks = 0;
+            lastMashClickAt = performance.now();
+            return;
+          }
+          const now = performance.now();
+          const gap = lastMashClickAt > 0 ? (now - lastMashClickAt) / 1000 : 0.15;
+          lastMashClickAt = now;
+          const credit = Math.min(0.4, Math.max(0.02, gap));
+          addWork(credit * speedMult, 60);
+        }, 'crank-mash');
+        mashBtn.el.style.touchAction = 'none';
+        mashBtn.el.style.userSelect = 'none';
+        mashBtn.el.style.webkitUserSelect = 'none';
         const startHold = () => {
           if (holdingBtn || usedDiesel) return;
           holdingBtn = true;
+          holdRafTicks = 0;
           let prev = performance.now();
           const tick = (now: number) => {
             if (!holdingBtn || usedDiesel || ctx.signal.aborted) {
@@ -371,6 +400,8 @@ export const c1Slides: Slide[] = [
             }
             const dt = Math.min(0.15, Math.max(0, (now - prev) / 1000));
             prev = now;
+            holdRafTicks++;
+            lastMashClickAt = now;
             addWork(dt * speedMult, dt * 360);
             holdRaf = requestAnimationFrame(tick);
           };
@@ -380,31 +411,50 @@ export const c1Slides: Slide[] = [
           holdingBtn = false;
           cancelAnimationFrame(holdRaf);
         };
-        mashBtn.el.addEventListener('pointerdown', (e) => { e.preventDefault(); startHold(); }, { signal: ctx.signal });
+        mashBtn.el.addEventListener('pointerdown', () => {
+          startHold();
+        }, { signal: ctx.signal });
         window.addEventListener('pointerup', stopHold, { signal: ctx.signal });
         window.addEventListener('pointercancel', stopHold, { signal: ctx.signal });
         mashBtn.el.addEventListener('keydown', (e) => {
           if (e.key === ' ' || e.key === 'Enter') {
             e.preventDefault();
-            startHold();
+            if (!e.repeat) {
+              startHold();
+            }
           }
         }, { signal: ctx.signal });
         mashBtn.el.addEventListener('keyup', (e) => {
-          if (e.key === ' ' || e.key === 'Enter') stopHold();
+          if (e.key === ' ' || e.key === 'Enter') {
+            stopHold();
+          }
         }, { signal: ctx.signal });
-        mashBtn.el.addEventListener('blur', stopHold, { signal: ctx.signal });
+        mashBtn.el.addEventListener('blur', () => {
+          stopHold();
+        }, { signal: ctx.signal });
         ctx.signal.addEventListener('abort', stopHold, { once: true });
 
         let dragging = false;
         let lastAngle = 0;
         let lastMoveAt = 0;
+        crankWrap.addEventListener('touchstart', (e) => {
+          if (!usedDiesel) e.preventDefault();
+        }, { passive: false, signal: ctx.signal });
+        crankWrap.addEventListener('touchmove', (e) => {
+          if (!usedDiesel) e.preventDefault();
+        }, { passive: false, signal: ctx.signal });
         crankWrap.addEventListener('pointerdown', (e) => {
           if (usedDiesel) return;
+          e.preventDefault();
           dragging = true;
+          if (typeof crankWrap.setPointerCapture === 'function') {
+            try { crankWrap.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+          }
           const p = ctx.stage.toStageCoords(e.clientX, e.clientY);
           lastAngle = Math.atan2(p.y - 275, p.x - 290);
           lastMoveAt = performance.now();
         });
+        crankWrap.addEventListener('pointercancel', () => { dragging = false; }, { signal: ctx.signal });
         window.addEventListener(
           'pointermove',
           (e) => {

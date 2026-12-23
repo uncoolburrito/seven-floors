@@ -87,7 +87,14 @@ export class Slideshow {
   private lastKernel: { name: string; result: unknown } | null = null;
   private debugEl: HTMLDivElement | null = null;
   private activeNextBtn: HTMLButtonElement | null = null;
+  private slideEntering = false;
+  private heldKeys = new Set<string>();
+  private pointerDown = false;
   private onDocKeyDown: (ev: KeyboardEvent) => void;
+  private onDocKeyUp: (ev: KeyboardEvent) => void;
+  private onDocPointerDown: () => void;
+  private onDocPointerUp: () => void;
+  private onWinBlur: () => void;
 
   constructor(
     slides: Slide[],
@@ -117,23 +124,66 @@ export class Slideshow {
       lastKernelResult: null,
     };
 
+    this.topEl.tabIndex = -1;
+
     this.onDocKeyDown = (ev: KeyboardEvent) => {
+      const code = ev.code || ev.key;
+      const isFresh = !ev.repeat;
+      this.heldKeys.add(code);
       if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
       if (ev.key !== ' ' && ev.key !== 'Enter' && ev.key !== 'ArrowRight') return;
+
       const active = document.activeElement as HTMLElement | null;
-      if (active) {
-        if (active.matches('input, textarea, select')) return;
-        if (ev.key !== 'ArrowRight' && active.matches('button, a, [role="button"], [tabindex="0"]')) {
+      const onNext = active === this.activeNextBtn && this.activeNextBtn !== null;
+      if (onNext) {
+        // Prevent native button Enter/Space auto-repeat from double-advancing when held.
+        if (!isFresh && (ev.key === 'Enter' || ev.key === ' ')) {
+          ev.preventDefault();
           return;
         }
+        if (ev.key === 'ArrowRight' && isFresh && !this.activeNextBtn!.disabled) {
+          ev.preventDefault();
+          this.activeNextBtn!.click();
+        }
+        return;
       }
+
+      // On any other focused control, Space / Enter / ArrowRight act on that control alone.
+      if (
+        active &&
+        active !== this.topEl &&
+        active !== document.body &&
+        active.matches('button, a, [role="button"], input, select, textarea, [tabindex="0"]')
+      ) {
+        return;
+      }
+
+      if (!isFresh) return;
       if (this.activeNextBtn && this.activeNextBtn.isConnected && !this.activeNextBtn.disabled) {
         ev.preventDefault();
         this.activeNextBtn.click();
       }
     };
+    this.onDocKeyUp = (ev: KeyboardEvent) => {
+      this.heldKeys.delete(ev.code || ev.key);
+    };
+    this.onDocPointerDown = () => {
+      this.pointerDown = true;
+    };
+    this.onDocPointerUp = () => {
+      this.pointerDown = false;
+    };
+    this.onWinBlur = () => {
+      this.heldKeys.clear();
+      this.pointerDown = false;
+    };
     if (typeof document !== 'undefined') {
       document.addEventListener('keydown', this.onDocKeyDown);
+      document.addEventListener('keyup', this.onDocKeyUp);
+      document.addEventListener('pointerdown', this.onDocPointerDown, { capture: true, passive: true });
+      document.addEventListener('pointerup', this.onDocPointerUp, { capture: true, passive: true });
+      document.addEventListener('pointercancel', this.onDocPointerUp, { capture: true, passive: true });
+      window.addEventListener('blur', this.onWinBlur);
     }
   }
 
@@ -227,7 +277,17 @@ export class Slideshow {
     const ctx = this.buildCtx(slide, signal);
     this.updateDebug(slide.id);
 
-    Promise.resolve(slide.enter(ctx)).catch((err) => {
+    // Rule: on a new slide, focus goes to the words area, never to a control.
+    this.topEl.focus({ preventScroll: true });
+
+    this.slideEntering = true;
+    let enterResult: void | Promise<void>;
+    try {
+      enterResult = slide.enter(ctx);
+    } finally {
+      this.slideEntering = false;
+    }
+    Promise.resolve(enterResult).catch((err) => {
       if ((err as Error)?.name !== 'AbortError') {
         console.error(`Slide error in ${slide.id}:`, err);
       }
@@ -252,27 +312,13 @@ export class Slideshow {
       self.afterEl.appendChild(p);
     };
 
-    const shouldFocusNewControl = (): boolean => {
-      if (typeof document === 'undefined') return false;
-      const ae = document.activeElement as HTMLElement | null;
-      if (!ae || ae === document.body || !ae.isConnected) return true;
-      if (ae instanceof HTMLButtonElement && ae.disabled) return true;
-      if (ae.matches('input[type="range"]')) return false;
-      if (ae.closest('.controls-area') && !ae.matches('input, select, textarea')) return false;
-      return true;
-    };
-
-    const focusLater = (el: HTMLElement | null | undefined, force = false) => {
-      if (!el) return;
+    const focusNextIfIdle = (el: HTMLButtonElement) => {
       requestAnimationFrame(() => {
-        if (!el.isConnected || signal.aborted) return;
-        if (el instanceof HTMLButtonElement && el.disabled) return;
+        if (!el.isConnected || el.disabled || signal.aborted) return;
+        // Never move focus to Continue while a key or pointer is held.
+        if (self.heldKeys.size > 0 || self.pointerDown) return;
         const ae = document.activeElement as HTMLElement | null;
-        if (force) {
-          if (ae instanceof HTMLInputElement && ae.type === 'range') return;
-        } else if (!shouldFocusNewControl()) {
-          return;
-        }
+        if (ae instanceof HTMLInputElement && ae.type === 'range') return;
         el.focus({ preventScroll: true });
       });
     };
@@ -370,7 +416,10 @@ export class Slideshow {
           });
           self.nextRowEl.appendChild(b.el);
           self.activeNextBtn = b.el;
-          focusLater(b.el, true);
+          // On a new slide, focus stays on the words area (never a control).
+          if (!self.slideEntering) {
+            focusNextIfIdle(b.el);
+          }
           return b.el;
         },
         btn(id: WordId, onClick: () => void, testId?: string) {
@@ -380,31 +429,26 @@ export class Slideshow {
             onClick,
           });
           self.controlsEl.appendChild(b.el);
-          focusLater(b.el);
           return b;
         },
         bet(cfg: BetConfig) {
           const b = createBet(cfg);
           self.controlsEl.appendChild(b.el);
-          focusLater(b.el.querySelector('button'));
           return b;
         },
         dial<T = number>(opts: DialOptions<T>) {
           const d = createDial(opts);
           self.controlsEl.appendChild(d.el);
-          focusLater(d.el.querySelector('input'));
           return d;
         },
         toggle(opts: SwitchOptions) {
           const s = createSwitch(opts);
           self.controlsEl.appendChild(s.el);
-          focusLater(s.el.querySelector('input'));
           return s;
         },
         hold(opts: HoldButtonOptions) {
           const h = createHoldButton(opts);
           self.controlsEl.appendChild(h.el);
-          focusLater(h.el);
           return h;
         },
         pickForMe(onPick: () => void) {
